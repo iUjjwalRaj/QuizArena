@@ -236,8 +236,8 @@ def run_e2e() -> None:
 
             page_a.click("#duel-leave-btn")
             page_a.click("[data-modal-confirm]")
-            page_a.wait_for_selector("text=FORFEIT", timeout=8000)
-            page_b.wait_for_selector("text=OPPONENT LEFT", timeout=8000)
+            page_a.wait_for_selector('.results-outcome-heading:has-text("FORFEIT")', timeout=8000)
+            page_b.wait_for_selector('.results-outcome-heading:has-text("OPPONENT LEFT")', timeout=8000)
 
             # 9. Rankings, Explore, Topic Detail, & Profile screenshots
             page_a.goto(f"{BASE_URL}/rankings/computer-science")
@@ -293,7 +293,7 @@ def run_e2e() -> None:
 
             page_a.click("#duel-leave-btn")
             page_a.click("[data-modal-confirm]")
-            page_a.wait_for_selector("text=FORFEIT", timeout=8000)
+            page_a.wait_for_selector('.results-outcome-heading:has-text("FORFEIT")', timeout=8000)
 
             # 11. Solo Practice (Japan) -> 0 ranked XP
             page_a.goto(f"{BASE_URL}/topic/japan")

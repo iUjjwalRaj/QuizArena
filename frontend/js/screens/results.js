@@ -278,7 +278,7 @@ export function renderResultsScreen(matchId) {
 
     const meta = outcomeMeta(res);
     if (meta.musicCue) {
-      audioManager.playMusic(meta.musicCue, `${matchId}:result_music:${res.me?.result || res.status}`);
+      audioManager.playOneShotMusic(meta.musicCue, `${matchId}:result_music:${res.me?.result || res.status}`);
     }
 
     const me = res.me;

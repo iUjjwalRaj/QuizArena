@@ -463,7 +463,7 @@ export function renderDuelScreen(matchId) {
     }
 
     const musicCue = state.mode === "practice" ? "music_singleplayer" : "music_battle";
-    audioManager.playMusic(musicCue, `${matchId}:music_start`);
+    audioManager.setLoopingMusic(musicCue, matchId);
 
     const roundLabel =
       state.status === "countdown"

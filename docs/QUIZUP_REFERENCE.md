@@ -23,8 +23,8 @@ This document records the exact visual, layout, motion, and audio observations u
 All phone bezels and iOS status bars were excluded before measuring.
 
 ### Typography
-- Original QuizUp UI typeface: **Gotham** (Hoefler & Co., proprietary commercial font).
-- Local substitute (zero CDN/remote font calls): `"Avenir Next", "Avenir", "Century Gothic", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif` with tabular numerals (`font-variant-numeric: tabular-nums`) on timers and scores.
+- **Original typeface status: Unverified.** Hoefler & Co. (`https://www.typography.com`) lists QuizUp in general app-licensing showcase posts mentioning multiple ScreenSmart families (Whitney SSm, Sentinel SSm, Gotham SSm) across several mobile apps, without confirming which specific typeface QuizUp 2.0 used on its duel and results screens.
+- **Local substitute (zero CDN/remote font calls):** `"Avenir Next", "Avenir", "Century Gothic", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif` with tabular numerals (`font-variant-numeric: tabular-nums`) on timers and scores.
 
 ### Duel Screen (Centre Phone of `gsmarena_001.jpg`)
 - **Canvas background:** Pure black `#000000`, full-bleed (no rounded outer container, no bottom nav).

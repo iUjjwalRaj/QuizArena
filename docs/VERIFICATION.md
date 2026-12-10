@@ -2,7 +2,7 @@
 
 ## 1. Automated Backend Suite (`pytest`)
 
-Command run: `.venv/bin/python -m pytest -v` (**19/19 passed** after all backend and frontend edits).
+Command run: `.venv/bin/python -m pytest -v` (**19/19 passed**).
 
 | Test File | Coverage | Outcome |
 |---|---|---|
@@ -13,41 +13,38 @@ Command run: `.venv/bin/python -m pytest -v` (**19/19 passed** after all backend
 | `tests/test_recovery_and_restart.py` | Refresh & short disconnect recovery, >20s grace forfeit (`0 XP`), both-absent cancel (`0 XP`), voluntary leave forfeit (`0 XP`), server restart cleanup & completed rankings survival | 3 passed |
 | `tests/test_rematch.py` | Mutual two-player Rematch request/accept preserving previous match, decline, cancel, 60s expiry, opponent-in-another-match rejection, practice rematch rejection | 3 passed |
 
-## 2. Live Two-Player Browser Verification (`tests/e2e_browser.py`)
+## 2. Audio Lifecycle Integration Test (`tests/test_audio_lifecycle.py`)
 
-Executed against a live Flask server on `http://127.0.0.1:5055` using a temporary verification SQLite DB (`tmp/e2e_verify.sqlite3`, leaving `instance/quizarena.sqlite3` untouched) and two independent Playwright `browser.new_context()` sessions (Desktop `1440×900` and Phone `390×844`, headless Chrome):
+Command run: `.venv/bin/python tests/test_audio_lifecycle.py` (**PASSED**).
+
+Uses temporary in-memory PCM `.wav` bytes served ONLY via Playwright route interception (isolated from `frontend/assets/audio/`) to verify the Web Audio API integration pipeline — **not** authentic QuizUp 2.0 sounds:
+- Valid test `.wav` assets decode cleanly (`loaded: 8`) and start `AudioBufferSourceNode` playback; deliberate 404 cue transitions cleanly to `failed` (`failed: 1`) without blocking gameplay.
+- Repeated 750 ms match polls never duplicate `music_battle` or one-shot SFX (`sfx_answer_lock`, `sfx_correct`/`sfx_wrong`, `music_loss`).
+- Muting stops `activeLoop`; unmuting and toggling `musicEnabled` off→on immediately resume `desiredLoop` (`music_battle`), proving looping music is never permanently suppressed by one-shot deduplication.
+- Page reload during an active duel + user tap restores `music_battle`.
+- Navigating away from Duel/Results clears `desiredLoop` and fades out active nodes.
+- Backgrounded tab (`visibilityState === "hidden"`) marks one-shot SFX as seen without replaying a backlog upon returning.
+
+See [`docs/AUDIO_CHECKLIST.md`](file:///Users/ujjwalraj/Desktop/QuizArena/docs/AUDIO_CHECKLIST.md) for the exact 1:1 cue manifest table.
+
+## 3. Live Two-Player Browser Verification (`tests/e2e_browser.py`)
+
+Command run: `.venv/bin/python tests/e2e_browser.py` (**ALL CLASSIC QUIZUP 2.0 E2E CHECKS PASSED!**).
 
 - **Health Check:** `GET /api/health` returned `status: "ok"`, `question_count: 120`, `poll_interval_ms: 750`.
 - **Guest Setup & Invite Link Preservation:** Player B opened `/?invite=<code>`, completed guest setup, and landed directly in the invited friend room.
-- **Classic QuizUp 2.0 Duel & Results Flow:**
-  - Played all 7 rounds cleanly with keyboard (`1`–`4`) and pointer taps, confirming cyan pre-reveal selection, `#017C45` / `#9A3334` reveal feedback with inward player-pick edge notches, synchronized scores (`442` vs `441`), and `View Results` expandable 7-question answer review.
-  - **Mutual Rematch Consent:** Player A clicked **Rematch**, Player B saw `"Aarav wants a rematch!"` and clicked **Accept**, launching Match #2 cleanly while preserving Match #1's outcome and XP.
-  - **Anti-Leak Monitor:** Verified zero `correct_option`, `explanation`, or non-null `reveal` payloads during `question_active`.
-- **Random Matchmaking, Reload Recovery, & Leave Forfeit:** Paired two sessions in `India`, tested reload mid-match recovery, tested `Escape` focus restoration on the Leave dialog, and confirmed voluntary forfeit (`FORFEIT` / `OPPONENT LEFT`, `0 XP`).
-- **Solo Practice:** Completed 7 rounds in `Japan` showing `PRACTICE` and `0` ranked XP.
-- **Audio Manager Diagnostics:**
-  - Verified `AudioContext` unlocked on first user gesture (`unlocked: true`).
-  - Verified `assetCounts.missing === 12` (honest status when original files are absent, zero silent generic beep substitution).
-  - Verified mute preference persisted across full page reload (`localStorage`).
-  - Verified result music triggered at most once per match (`len(result_music_triggers) == 1`) despite 750 ms polling.
+- **Classic QuizUp 2.0 Duel & Results Flow:** Played all 7 rounds with keyboard (`1`–`4`) and clicks, verifying cyan pre-reveal selection lock, `#017C45` / `#9A3334` reveal feedback with inward player-pick edge notches, synchronized scores (`444` vs `275`), `View Results` expandable 7-question answer review, and mutual **Rematch** consent launching Match #2 cleanly while preserving Match #1.
+- **Anti-Leak Monitor:** Zero `correct_option`, `explanation`, or non-null `reveal` payloads during `question_active`.
+- **Random Matchmaking, Reload Recovery, Leave Forfeit, & Solo Practice:** Verified pairing in `India`, mid-match reload recovery, `Escape` focus restoration on Leave dialog, forfeit (`FORFEIT` / `OPPONENT LEFT`, `0 XP`), and 7-round solo Practice in `Japan` (`PRACTICE`, `0 XP`).
 - **Responsive & Accessibility Checks:** Zero horizontal overflow at `1440px`, `768px`, `390px`, `360px`, and `390px` with `125%` enlarged root text (`20px`); verified 20-char nickname truncation (`AlexandrinaTheGreat!`) and `prefers-reduced-motion: reduce`; zero console errors and zero `5xx` responses.
 
-## 3. Captured Comparison Screenshots
+## 4. Captured Screenshots & Silent Recording
 
-Stored in `docs/screenshots/`:
-- `explore-desktop.png`, `explore-phone.png`
-- `topic-phone.png`
-- `room-desktop.png`, `queue-desktop.png`
-- `duel-desktop.png`, `duel-phone.png`
-- `feedback-desktop.png`
-- `results-desktop.png`, `results-phone.png`, `results-detail-phone.png`
-- `rankings-desktop.png`, `profile-phone.png`
+- **Screenshots (`docs/screenshots/`):** `explore-desktop.png`, `explore-phone.png`, `topic-phone.png`, `room-desktop.png`, `queue-desktop.png`, `duel-desktop.png`, `duel-phone.png`, `feedback-desktop.png`, `results-desktop.png`, `results-phone.png`, `results-detail-phone.png`, `rankings-desktop.png`, `profile-phone.png`.
+- **Recording (`docs/recordings/final-round-to-results.mp4`):** Captured via `tests/capture_recording.py` (`390×844`, H.264, `8.92 s`, `153` frames) showing Round 7 -> Answer Lock -> Reveal -> Results (`YOU WIN!`). **Video-only / silent (no audio track captured)** because headless Chrome verification has no audio output loopback and original QuizUp 2.0 audio files are not bundled.
 
-Visual inspection after the first classic capture identified and fixed three concrete polish items: preventing `view-enter` re-fade on `results.js` rematch polls (`results-phone.png`), keeping the `390px` Topic Detail icon and action stack side-by-side (`topic-phone.png`), and widening `.match-wait-inner` to `580px` so Waiting Room nicknames don't clip (`room-desktop.png`).
+## 5. Honest Remaining Fidelity & Asset Gaps
 
-## 4. Honest Fidelity & Asset Gaps
-
-1. **Original Audio Files Missing (`frontend/assets/audio/manifest.json`):** Because YouTube audio streams (`mrBTA9_ysBQ`) cannot be extracted or redistributed without license, all 12 cue entries are marked `"status": "missing"`. The complete Web Audio engine, gesture unlock, mute/volume persistence, event deduplication, and view crossfade/stop behavior are implemented and tested; dropping cleared `.ogg` files into `frontend/assets/audio/` enables playback without code edits.
-2. **Inferred Motion Curves:** Static press screenshots (`gsmarena_001.jpg`, `ref_montage_tek.png`) cannot establish frame-level animation timings, and YouTube promo video (`7j66pZqbifQ`) was inaccessible for frame playback. Entrance (~220–260 ms) and reveal (~160 ms) timings are documented as inferred in `docs/QUIZUP_REFERENCE.md`.
-3. **Font Substitution:** Original QuizUp UI font **Gotham** is proprietary; replaced with local geometric sans-serif fallback stack (`Avenir Next`, `Avenir`, `Century Gothic`, `system-ui`).
-4. **Screen Recording:** No live video/audio recording was produced because the headless verification environment captures screenshots without an audio output loopback device.
+1. **Original QuizUp 2.0 Audio Files (`missing`):** All 12 cues in [`frontend/assets/audio/manifest.json`](file:///Users/ujjwalraj/Desktop/QuizArena/frontend/assets/audio/manifest.json) remain marked `"status": "missing"` (no generic oscillator beeps substituted).
+2. **Original UI Typeface (`unverified`):** Hoefler & Co.'s (`typography.com`) showcase mentions QuizUp alongside multiple ScreenSmart families (Whitney SSm, Sentinel SSm, Gotham SSm) without confirming Gotham specifically for QuizUp 2.0's duel/results screens; substituted locally with `"Avenir Next", "Avenir", "Century Gothic", system-ui, ...`.
+3. **Inferred Motion Curves & No Audio-Synced Recording:** Frame-level motion easing remains inferred from still screenshots (`gsmarena_001.jpg`, `ref_montage_tek.png`), and the `.mp4` clip is silent.
