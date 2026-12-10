@@ -1,3 +1,22 @@
+[project]
+name = "quizarena"
+version = "0.1.0"
+description = "QuizArena classic trivia duel app on Flask and Cloudflare Python Workers"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "flask==3.1.3",
+    "workers-runtime-sdk>=1.9.7",
+]
+
+[dependency-groups]
+dev = [
+    "workers-py>=1.17.10",
+    "workers-runtime-sdk>=1.9.7",
+    "pytest>=9.0",
+    "playwright>=1.65",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

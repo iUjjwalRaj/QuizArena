@@ -15,7 +15,7 @@ from backend.config import (
     ROOM_TTL_MS,
     TOPICS_BY_ID,
 )
-from backend.db import write_tx
+from backend.db import run_in_write_tx
 from backend.errors import ApiError
 from backend.game import advance_match, create_match, serialize_match_state
 from backend.questions import QuestionBank
@@ -109,9 +109,9 @@ def get_active_activity(
     conn: sqlite3.Connection, player_id: str, now_ms: int
 ) -> dict[str, Any]:
     """Advance/sweep state and return the player's current active match, room, or queue."""
-    with write_tx(conn):
-        sweep_waiting_state(conn, now_ms)
-        active_match = _find_active_match_row(conn, player_id, now_ms)
+    def _tx(tx):
+        sweep_waiting_state(tx, now_ms)
+        active_match = _find_active_match_row(tx, player_id, now_ms)
         if active_match is not None:
             return {
                 "active_match_id": active_match["id"],
@@ -120,7 +120,7 @@ def get_active_activity(
                 "active_queue_topic": None,
             }
 
-        room = conn.execute(
+        room = tx.execute(
             """
             SELECT code
             FROM rooms
@@ -139,7 +139,7 @@ def get_active_activity(
                 "active_queue_topic": None,
             }
 
-        ticket = conn.execute(
+        ticket = tx.execute(
             """
             SELECT topic_id
             FROM queue_tickets
@@ -153,6 +153,8 @@ def get_active_activity(
             "active_room_code": None,
             "active_queue_topic": ticket["topic_id"] if ticket else None,
         }
+
+    return run_in_write_tx(conn, _tx)
 
 
 def _load_player(conn: sqlite3.Connection, player_id: str) -> sqlite3.Row:
@@ -224,27 +226,27 @@ def join_queue(
     if topic_id not in TOPICS_BY_ID:
         raise ApiError("INVALID_TOPIC", "Unknown topic.", status_code=400)
 
-    with write_tx(conn):
-        player = _load_player(conn, player_id)
-        sweep_waiting_state(conn, now_ms)
-        ensure_no_active_match(conn, player_id, now_ms)
-        release_waiting_activities(conn, player_id, now_ms)
+    def _tx(tx):
+        player = _load_player(tx, player_id)
+        sweep_waiting_state(tx, now_ms)
+        ensure_no_active_match(tx, player_id, now_ms)
+        release_waiting_activities(tx, player_id, now_ms)
 
-        match_id = _try_pair_in_topic(conn, player, topic_id, question_bank, now_ms)
+        match_id = _try_pair_in_topic(tx, player, topic_id, question_bank, now_ms)
         if match_id is not None:
             return {
                 "status": "matched",
                 "topic_id": topic_id,
                 "match_id": match_id,
                 "match": serialize_match_state(
-                    conn, match_id, player_id, question_bank, now_ms
+                    tx, match_id, player_id, question_bank, now_ms
                 ),
                 "server_time_ms": now_ms,
             }
 
         ticket_id = str(uuid.uuid4())
         expires_at_ms = now_ms + QUEUE_HEARTBEAT_TTL_MS
-        conn.execute(
+        tx.execute(
             """
             INSERT INTO queue_tickets (
                 id, player_id, topic_id, created_at_ms, last_heartbeat_ms, expires_at_ms
@@ -261,6 +263,8 @@ def join_queue(
             "server_time_ms": now_ms,
         }
 
+    return run_in_write_tx(conn, _tx)
+
 
 def poll_queue_status(
     conn: sqlite3.Connection,
@@ -269,23 +273,23 @@ def poll_queue_status(
     now_ms: int,
 ) -> dict[str, Any]:
     """Refresh queue heartbeat and return matched state if paired or searching state."""
-    with write_tx(conn):
-        player = _load_player(conn, player_id)
-        sweep_waiting_state(conn, now_ms)
+    def _tx(tx):
+        player = _load_player(tx, player_id)
+        sweep_waiting_state(tx, now_ms)
 
-        active_match = _find_active_match_row(conn, player_id, now_ms)
+        active_match = _find_active_match_row(tx, player_id, now_ms)
         if active_match is not None and active_match["mode"] == "random":
             return {
                 "status": "matched",
                 "topic_id": active_match["topic_id"],
                 "match_id": active_match["id"],
                 "match": serialize_match_state(
-                    conn, active_match["id"], player_id, question_bank, now_ms
+                    tx, active_match["id"], player_id, question_bank, now_ms
                 ),
                 "server_time_ms": now_ms,
             }
 
-        ticket = conn.execute(
+        ticket = tx.execute(
             "SELECT * FROM queue_tickets WHERE player_id = ?",
             (player_id,),
         ).fetchone()
@@ -297,7 +301,7 @@ def poll_queue_status(
 
         # Try pairing first in case another ticket appeared.
         match_id = _try_pair_in_topic(
-            conn, player, ticket["topic_id"], question_bank, now_ms
+            tx, player, ticket["topic_id"], question_bank, now_ms
         )
         if match_id is not None:
             return {
@@ -305,13 +309,13 @@ def poll_queue_status(
                 "topic_id": ticket["topic_id"],
                 "match_id": match_id,
                 "match": serialize_match_state(
-                    conn, match_id, player_id, question_bank, now_ms
+                    tx, match_id, player_id, question_bank, now_ms
                 ),
                 "server_time_ms": now_ms,
             }
 
         new_expiry = now_ms + QUEUE_HEARTBEAT_TTL_MS
-        conn.execute(
+        tx.execute(
             """
             UPDATE queue_tickets
             SET last_heartbeat_ms = ?, expires_at_ms = ?
@@ -328,6 +332,8 @@ def poll_queue_status(
             "server_time_ms": now_ms,
         }
 
+    return run_in_write_tx(conn, _tx)
+
 
 def cancel_queue(
     conn: sqlite3.Connection,
@@ -336,23 +342,23 @@ def cancel_queue(
     now_ms: int,
 ) -> dict[str, Any]:
     """Atomically cancel a waiting queue ticket; if already paired, return matched state."""
-    with write_tx(conn):
-        _load_player(conn, player_id)
-        sweep_waiting_state(conn, now_ms)
+    def _tx(tx):
+        _load_player(tx, player_id)
+        sweep_waiting_state(tx, now_ms)
 
-        active_match = _find_active_match_row(conn, player_id, now_ms)
+        active_match = _find_active_match_row(tx, player_id, now_ms)
         if active_match is not None and active_match["mode"] == "random":
             return {
                 "status": "matched",
                 "topic_id": active_match["topic_id"],
                 "match_id": active_match["id"],
                 "match": serialize_match_state(
-                    conn, active_match["id"], player_id, question_bank, now_ms
+                    tx, active_match["id"], player_id, question_bank, now_ms
                 ),
                 "server_time_ms": now_ms,
             }
 
-        deleted = conn.execute(
+        deleted = tx.execute(
             "DELETE FROM queue_tickets WHERE player_id = ?",
             (player_id,),
         ).rowcount
@@ -360,6 +366,8 @@ def cancel_queue(
             "status": "canceled" if deleted > 0 else "idle",
             "server_time_ms": now_ms,
         }
+
+    return run_in_write_tx(conn, _tx)
 
 
 def _generate_room_code(conn: sqlite3.Connection) -> str:
@@ -438,15 +446,15 @@ def create_room(
     if topic_id not in TOPICS_BY_ID:
         raise ApiError("INVALID_TOPIC", "Unknown topic.", status_code=400)
 
-    with write_tx(conn):
-        _load_player(conn, player_id)
-        sweep_waiting_state(conn, now_ms)
-        ensure_no_active_match(conn, player_id, now_ms)
-        release_waiting_activities(conn, player_id, now_ms)
+    def _tx(tx):
+        _load_player(tx, player_id)
+        sweep_waiting_state(tx, now_ms)
+        ensure_no_active_match(tx, player_id, now_ms)
+        release_waiting_activities(tx, player_id, now_ms)
 
-        code = _generate_room_code(conn)
+        code = _generate_room_code(tx)
         expires_at_ms = now_ms + ROOM_TTL_MS
-        conn.execute(
+        tx.execute(
             """
             INSERT INTO rooms (
                 code, topic_id, host_player_id, guest_player_id,
@@ -457,8 +465,10 @@ def create_room(
             """,
             (code, topic_id, player_id, now_ms, now_ms, expires_at_ms),
         )
-        room = conn.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
-        return _serialize_room(conn, room, player_id, now_ms)
+        room = tx.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
+        return _serialize_room(tx, room, player_id, now_ms)
+
+    return run_in_write_tx(conn, _tx)
 
 
 def join_room(
@@ -472,19 +482,19 @@ def join_room(
     if len(code) != ROOM_CODE_LENGTH:
         raise ApiError("ROOM_NOT_FOUND", "Enter a valid 6-character room code.", status_code=404)
 
-    with write_tx(conn):
-        _load_player(conn, player_id)
-        sweep_waiting_state(conn, now_ms)
-        ensure_no_active_match(conn, player_id, now_ms)
+    def _tx(tx):
+        _load_player(tx, player_id)
+        sweep_waiting_state(tx, now_ms)
+        ensure_no_active_match(tx, player_id, now_ms)
 
-        room = conn.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
+        room = tx.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
         if room is None:
             raise ApiError("ROOM_NOT_FOUND", "No room matches that code.", status_code=404)
 
         if room["status"] == "expired" or (
             room["status"] == "waiting" and int(room["expires_at_ms"]) <= now_ms
         ):
-            conn.execute(
+            tx.execute(
                 "UPDATE rooms SET status = 'expired', updated_at_ms = ? WHERE code = ?",
                 (now_ms, code),
             )
@@ -495,11 +505,11 @@ def join_room(
 
         if room["host_player_id"] == player_id:
             if room["status"] == "waiting":
-                return _serialize_room(conn, room, player_id, now_ms)
+                return _serialize_room(tx, room, player_id, now_ms)
             raise ApiError("ROOM_SELF_JOIN", "You cannot join your own room as a second player.", status_code=409)
 
         if room["guest_player_id"] == player_id:
-            return _serialize_room(conn, room, player_id, now_ms)
+            return _serialize_room(tx, room, player_id, now_ms)
 
         if room["status"] == "started":
             raise ApiError("ROOM_ALREADY_STARTED", "This room's match has already started.", status_code=409)
@@ -508,9 +518,9 @@ def join_room(
             raise ApiError("ROOM_FULL", "This room already has two players.", status_code=409)
 
         # Release any other waiting queue/room before claiming this guest slot.
-        release_waiting_activities(conn, player_id, now_ms)
+        release_waiting_activities(tx, player_id, now_ms)
 
-        conn.execute(
+        tx.execute(
             """
             UPDATE rooms
             SET guest_player_id = ?, guest_ready = 0, updated_at_ms = ?
@@ -518,10 +528,12 @@ def join_room(
             """,
             (player_id, now_ms, code),
         )
-        updated = conn.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
+        updated = tx.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
         if updated["guest_player_id"] != player_id:
             raise ApiError("ROOM_FULL", "This room already has two players.", status_code=409)
-        return _serialize_room(conn, updated, player_id, now_ms)
+        return _serialize_room(tx, updated, player_id, now_ms)
+
+    return run_in_write_tx(conn, _tx)
 
 
 def get_room_state(
@@ -532,15 +544,17 @@ def get_room_state(
 ) -> dict[str, Any]:
     """Return room state for a current room member."""
     code = normalize_room_code(raw_code)
-    with write_tx(conn):
-        _load_player(conn, player_id)
-        sweep_waiting_state(conn, now_ms)
-        room = conn.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
+    def _tx(tx):
+        _load_player(tx, player_id)
+        sweep_waiting_state(tx, now_ms)
+        room = tx.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
         if room is None:
             raise ApiError("ROOM_NOT_FOUND", "No room matches that code.", status_code=404)
         if player_id not in (room["host_player_id"], room["guest_player_id"]):
             raise ApiError("FORBIDDEN", "You are not a member of this room.", status_code=403)
-        return _serialize_room(conn, room, player_id, now_ms)
+        return _serialize_room(tx, room, player_id, now_ms)
+
+    return run_in_write_tx(conn, _tx)
 
 
 def set_room_ready(
@@ -556,38 +570,38 @@ def set_room_ready(
         raise ApiError("INVALID_READY", "ready must be a boolean.", status_code=400)
     code = normalize_room_code(raw_code)
 
-    with write_tx(conn):
-        _load_player(conn, player_id)
-        sweep_waiting_state(conn, now_ms)
-        room = conn.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
+    def _tx(tx):
+        _load_player(tx, player_id)
+        sweep_waiting_state(tx, now_ms)
+        room = tx.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
         if room is None:
             raise ApiError("ROOM_NOT_FOUND", "No room matches that code.", status_code=404)
         if player_id not in (room["host_player_id"], room["guest_player_id"]):
             raise ApiError("FORBIDDEN", "You are not a member of this room.", status_code=403)
 
         if room["status"] == "started" and room["match_id"]:
-            return _serialize_room(conn, room, player_id, now_ms)
+            return _serialize_room(tx, room, player_id, now_ms)
         if room["status"] == "expired":
             raise ApiError("ROOM_EXPIRED", "This room code has expired.", status_code=410)
         if room["status"] != "waiting":
             raise ApiError("ROOM_CANCELED", "This room is no longer active.", status_code=410)
 
         col = "host_ready" if player_id == room["host_player_id"] else "guest_ready"
-        conn.execute(
+        tx.execute(
             f"UPDATE rooms SET {col} = ?, updated_at_ms = ? WHERE code = ?",
             (1 if ready else 0, now_ms, code),
         )
-        room = conn.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
+        room = tx.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
 
         if (
             room["guest_player_id"] is not None
             and int(room["host_ready"]) == 1
             and int(room["guest_ready"]) == 1
         ):
-            host_player = _load_player(conn, room["host_player_id"])
-            guest_player = _load_player(conn, room["guest_player_id"])
+            host_player = _load_player(tx, room["host_player_id"])
+            guest_player = _load_player(tx, room["guest_player_id"])
             match_id = create_match(
-                conn,
+                tx,
                 topic_id=room["topic_id"],
                 mode="friend",
                 players=[host_player, guest_player],
@@ -595,7 +609,7 @@ def set_room_ready(
                 now_ms=now_ms,
                 room_code=code,
             )
-            conn.execute(
+            tx.execute(
                 """
                 UPDATE rooms
                 SET status = 'started', match_id = ?, updated_at_ms = ?
@@ -603,9 +617,11 @@ def set_room_ready(
                 """,
                 (match_id, now_ms, code),
             )
-            room = conn.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
+            room = tx.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
 
-        return _serialize_room(conn, room, player_id, now_ms)
+        return _serialize_room(tx, room, player_id, now_ms)
+
+    return run_in_write_tx(conn, _tx)
 
 
 def leave_room(
@@ -616,10 +632,10 @@ def leave_room(
 ) -> dict[str, Any]:
     """Leave a waiting room (guest vacates slot; host cancels waiting room)."""
     code = normalize_room_code(raw_code)
-    with write_tx(conn):
-        _load_player(conn, player_id)
-        sweep_waiting_state(conn, now_ms)
-        room = conn.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
+    def _tx(tx):
+        _load_player(tx, player_id)
+        sweep_waiting_state(tx, now_ms)
+        room = tx.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone()
         if room is None:
             return {"status": "left", "code": code}
         if player_id not in (room["host_player_id"], room["guest_player_id"]):
@@ -627,12 +643,12 @@ def leave_room(
 
         if room["status"] == "waiting":
             if player_id == room["host_player_id"]:
-                conn.execute(
+                tx.execute(
                     "UPDATE rooms SET status = 'canceled', updated_at_ms = ? WHERE code = ?",
                     (now_ms, code),
                 )
             else:
-                conn.execute(
+                tx.execute(
                     """
                     UPDATE rooms
                     SET guest_player_id = NULL,
@@ -644,6 +660,8 @@ def leave_room(
                     (now_ms, code),
                 )
         return {"status": "left", "code": code}
+
+    return run_in_write_tx(conn, _tx)
 
 
 def start_practice_match(
@@ -657,14 +675,14 @@ def start_practice_match(
     if topic_id not in TOPICS_BY_ID:
         raise ApiError("INVALID_TOPIC", "Unknown topic.", status_code=400)
 
-    with write_tx(conn):
-        player = _load_player(conn, player_id)
-        sweep_waiting_state(conn, now_ms)
-        ensure_no_active_match(conn, player_id, now_ms)
-        release_waiting_activities(conn, player_id, now_ms)
+    def _tx(tx):
+        player = _load_player(tx, player_id)
+        sweep_waiting_state(tx, now_ms)
+        ensure_no_active_match(tx, player_id, now_ms)
+        release_waiting_activities(tx, player_id, now_ms)
 
         match_id = create_match(
-            conn,
+            tx,
             topic_id=topic_id,
             mode="practice",
             players=[player],
@@ -672,8 +690,10 @@ def start_practice_match(
             now_ms=now_ms,
         )
         return serialize_match_state(
-            conn, match_id, player_id, question_bank, now_ms
+            tx, match_id, player_id, question_bank, now_ms
         )
+
+    return run_in_write_tx(conn, _tx)
 
 
 def _load_match_and_participants_for_rematch(
@@ -793,18 +813,20 @@ def get_rematch_state(
     now_ms: int,
 ) -> dict[str, Any]:
     """Return live rematch consent status for a completed multiplayer match."""
-    with write_tx(conn):
-        _load_player(conn, viewer_player_id)
-        sweep_waiting_state(conn, now_ms)
+    def _tx(tx):
+        _load_player(tx, viewer_player_id)
+        sweep_waiting_state(tx, now_ms)
         match, _parts, _viewer, opponent = _load_match_and_participants_for_rematch(
-            conn, match_id, viewer_player_id, now_ms
+            tx, match_id, viewer_player_id, now_ms
         )
         row, opp_unavailable = _sweep_and_read_rematch(
-            conn, match, viewer_player_id, opponent, now_ms
+            tx, match, viewer_player_id, opponent, now_ms
         )
         return _serialize_rematch(
-            conn, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
+            tx, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
         )
+
+    return run_in_write_tx(conn, _tx)
 
 
 def handle_rematch_action(
@@ -819,21 +841,21 @@ def handle_rematch_action(
     if action not in ("request", "accept", "decline", "cancel"):
         raise ApiError("INVALID_ACTION", "Unsupported rematch action.", status_code=400)
 
-    with write_tx(conn):
-        viewer_player = _load_player(conn, viewer_player_id)
-        sweep_waiting_state(conn, now_ms)
+    def _tx(tx):
+        viewer_player = _load_player(tx, viewer_player_id)
+        sweep_waiting_state(tx, now_ms)
         match, _parts, _viewer, opponent = _load_match_and_participants_for_rematch(
-            conn, match_id, viewer_player_id, now_ms
+            tx, match_id, viewer_player_id, now_ms
         )
         row, opp_unavailable = _sweep_and_read_rematch(
-            conn, match, viewer_player_id, opponent, now_ms
+            tx, match, viewer_player_id, opponent, now_ms
         )
 
         # Already accepted -> return existing new_match_id idempotently.
         if row is not None and row["status"] == "accepted" and row["new_match_id"]:
             return {
                 "rematch": _serialize_rematch(
-                    conn, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
+                    tx, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
                 ),
                 "match_id": row["new_match_id"],
             }
@@ -842,13 +864,13 @@ def handle_rematch_action(
             if row is None or row["status"] != "pending":
                 return {
                     "rematch": _serialize_rematch(
-                        conn, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
+                        tx, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
                     ),
                     "match_id": None,
                 }
             if row["opponent_player_id"] != viewer_player_id:
                 raise ApiError("FORBIDDEN", "Only the invited player can decline.", status_code=403)
-            conn.execute(
+            tx.execute(
                 """
                 UPDATE rematch_requests
                 SET status = 'declined', updated_at_ms = ?
@@ -856,13 +878,13 @@ def handle_rematch_action(
                 """,
                 (now_ms, match_id),
             )
-            updated = conn.execute(
+            updated = tx.execute(
                 "SELECT * FROM rematch_requests WHERE previous_match_id = ?",
                 (match_id,),
             ).fetchone()
             return {
                 "rematch": _serialize_rematch(
-                    conn, match, viewer_player_id, opponent, updated, opp_unavailable, now_ms
+                    tx, match, viewer_player_id, opponent, updated, opp_unavailable, now_ms
                 ),
                 "match_id": None,
             }
@@ -871,13 +893,13 @@ def handle_rematch_action(
             if row is None or row["status"] != "pending":
                 return {
                     "rematch": _serialize_rematch(
-                        conn, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
+                        tx, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
                     ),
                     "match_id": None,
                 }
             if row["requester_player_id"] != viewer_player_id:
                 raise ApiError("FORBIDDEN", "Only the requester can cancel.", status_code=403)
-            conn.execute(
+            tx.execute(
                 """
                 UPDATE rematch_requests
                 SET status = 'canceled', updated_at_ms = ?
@@ -885,19 +907,19 @@ def handle_rematch_action(
                 """,
                 (now_ms, match_id),
             )
-            updated = conn.execute(
+            updated = tx.execute(
                 "SELECT * FROM rematch_requests WHERE previous_match_id = ?",
                 (match_id,),
             ).fetchone()
             return {
                 "rematch": _serialize_rematch(
-                    conn, match, viewer_player_id, opponent, updated, opp_unavailable, now_ms
+                    tx, match, viewer_player_id, opponent, updated, opp_unavailable, now_ms
                 ),
                 "match_id": None,
             }
 
         # Action is 'request' or 'accept'.
-        ensure_no_active_match(conn, viewer_player_id, now_ms)
+        ensure_no_active_match(tx, viewer_player_id, now_ms)
 
         if opp_unavailable:
             raise ApiError(
@@ -913,17 +935,17 @@ def handle_rematch_action(
                     raise ApiError("INVALID_ACTION", "Waiting for opponent to accept.", status_code=409)
                 return {
                     "rematch": _serialize_rematch(
-                        conn, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
+                        tx, match, viewer_player_id, opponent, row, opp_unavailable, now_ms
                     ),
                     "match_id": None,
                 }
 
             # Opponent responded (via 'accept' or clicking 'Rematch') -> mutual consent!
-            requester_player = _load_player(conn, row["requester_player_id"])
-            release_waiting_activities(conn, requester_player["id"], now_ms)
-            release_waiting_activities(conn, viewer_player["id"], now_ms)
+            requester_player = _load_player(tx, row["requester_player_id"])
+            release_waiting_activities(tx, requester_player["id"], now_ms)
+            release_waiting_activities(tx, viewer_player["id"], now_ms)
             new_match_id = create_match(
-                conn,
+                tx,
                 topic_id=match["topic_id"],
                 mode="friend",
                 players=[requester_player, viewer_player],
@@ -931,7 +953,7 @@ def handle_rematch_action(
                 now_ms=now_ms,
                 room_code=None,
             )
-            conn.execute(
+            tx.execute(
                 """
                 UPDATE rematch_requests
                 SET status = 'accepted', new_match_id = ?, updated_at_ms = ?
@@ -939,13 +961,13 @@ def handle_rematch_action(
                 """,
                 (new_match_id, now_ms, match_id),
             )
-            updated = conn.execute(
+            updated = tx.execute(
                 "SELECT * FROM rematch_requests WHERE previous_match_id = ?",
                 (match_id,),
             ).fetchone()
             return {
                 "rematch": _serialize_rematch(
-                    conn, match, viewer_player_id, opponent, updated, False, now_ms
+                    tx, match, viewer_player_id, opponent, updated, False, now_ms
                 ),
                 "match_id": new_match_id,
             }
@@ -955,7 +977,7 @@ def handle_rematch_action(
 
         # Create or replace with a fresh pending rematch request.
         expires_at_ms = now_ms + REMATCH_TTL_MS
-        conn.execute(
+        tx.execute(
             """
             INSERT INTO rematch_requests (
                 previous_match_id, topic_id, requester_player_id, opponent_player_id,
@@ -981,13 +1003,15 @@ def handle_rematch_action(
                 expires_at_ms,
             ),
         )
-        created = conn.execute(
+        created = tx.execute(
             "SELECT * FROM rematch_requests WHERE previous_match_id = ?",
             (match_id,),
         ).fetchone()
         return {
             "rematch": _serialize_rematch(
-                conn, match, viewer_player_id, opponent, created, False, now_ms
+                tx, match, viewer_player_id, opponent, created, False, now_ms
             ),
             "match_id": None,
         }
+
+    return run_in_write_tx(conn, _tx)

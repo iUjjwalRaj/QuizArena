@@ -27,8 +27,15 @@
 cd /path/to/QuizArena
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install .
 python run.py
+```
+
+Or with `uv`:
+
+```bash
+uv sync
+uv run python run.py
 ```
 
 ### Windows (PowerShell)
@@ -37,7 +44,7 @@ python run.py
 cd C:\path\to\QuizArena
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install .
 python run.py
 ```
 
@@ -49,7 +56,7 @@ Open `http://127.0.0.1:5000/` in your browser.
 
 ## Health Check, Initialization, and Reset
 
-- **Health endpoint:** `GET http://127.0.0.1:5000/api/health` returns JSON with `status`, `server_time_ms`, `poll_interval_ms`, and `question_count`.
+- **Health endpoint:** `GET http://127.0.0.1:5000/api/health` returns JSON with `status`, `storage`, `server_time_ms`, `poll_interval_ms`, `topic_count`, and `question_count`.
 - **Idempotent database initialization (preserves existing scores):**
   ```bash
   python run.py --init-only
@@ -75,7 +82,7 @@ Open `http://127.0.0.1:5000/` in your browser.
 
 ## Running Tests (Development)
 
-Install development dependencies (`pytest`, `playwright`):
+Install development dependencies (`pytest`, `playwright`) or use `uv sync`:
 
 ```bash
 pip install -r requirements-dev.txt
@@ -88,13 +95,21 @@ Run the live two-player Playwright browser check (requires Google Chrome):
 python tests/e2e_browser.py
 ```
 
+Verify the live Cloudflare deployment across both custom domains:
+
+```bash
+python tests/verify_deployed.py
+```
+
 ---
 
 ## Architecture & Viva Walkthrough
 
 - `run.py` — CLI runner (`--host`, `--port`, `--init-only`, `--reset-db --yes`).
 - `backend/config.py` — Centralized game rules, timing constants, tier thresholds, topics, and avatar IDs.
-- `backend/schema.sql` & `backend/db.py` — SQLite schema (`players`, `sessions`, `queue_tickets`, `rooms`, `matches`, `match_participants`, `match_rounds`, `match_answers`, `category_stats`) with `foreign_keys=ON`, `WAL` mode, and `BEGIN IMMEDIATE` write transactions.
+- `src/worker.py` & `backend/do_sqlite.py` — Cloudflare Python Worker (`Default`), SQLite-backed Durable Object (`QuizArenaState`), and `transactionSync` SQLite adapter.
+- `wrangler.jsonc`, `pyproject.toml`, `pylock.toml`, `uv.lock`, `scripts/sync_worker_backend.py` — `pywrangler` packaging, Workers Static Assets, and Custom Domain triggers.
+- `backend/schema.sql` & `backend/db.py` — SQLite schema (`players`, `sessions`, `queue_tickets`, `rooms`, `matches`, `match_participants`, `match_rounds`, `match_answers`, `category_stats`, `rematch_requests`, `schema_migrations`) with `foreign_keys=ON`, `BEGIN IMMEDIATE` locally, and `transactionSync` in Durable Object mode.
 - `backend/questions.py` & `backend/data/questions.json` — Server-side question bank validation and non-leaking projections.
 - `backend/game.py` — Authoritative match state machine (`countdown -> question_active -> reveal -> finished/canceled`), speed-bonus scoring, presence/grace sweeps, and idempotent XP finalization.
 - `backend/matchmaking.py` — Topic queue pairing, heartbeat expiry, friend rooms, and atomic mode switching.
@@ -104,11 +119,17 @@ python tests/e2e_browser.py
 
 ---
 
-## Production & Hosting Notes (Honest Scope)
+## Cloudflare Workers Deployment (Live)
 
-- Flask's built-in server (`app.run(...)`) is intended for **local and classroom LAN demonstrations only**.
-- Public internet hosting is a separate step and is **not** configured here. Deploying publicly requires:
-  - A production WSGI server (such as `gunicorn` or `waitress`) behind an HTTPS reverse proxy (Nginx/Caddy).
-  - Setting `QUIZARENA_HTTPS=1` so the `qa_session` cookie includes the `Secure` attribute.
-  - Persistent disk storage for the SQLite file (not an ephemeral container filesystem).
+QuizArena is also adapted for and deployed on Cloudflare Workers (Python Workers Flask WSGI + Workers Static Assets + one shared SQLite-backed Durable Object `quizarena-production`) at:
+
+- `https://quiz.ujjwalraj.online`
+- `https://quiz.feminismindia.com`
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for architecture details, `pywrangler` commands, domain/cookie behavior, single-DO capacity limits, schema migration rules, and rollback limitations.
+
+## Hosting & Timing Notes
+
+- Flask's built-in server (`run.py`) is intended for **local and classroom LAN demonstrations only**; public internet hosting uses the Cloudflare Workers deployment documented in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (or another WSGI + persistent storage deployment with `QUIZARENA_HTTPS=1`).
 - **Known timing limitation:** Because rounds run over HTTP polling (`750 ms`) and scoring uses server receipt time (`remaining_ms`), network latency between a client and server can slightly reduce the speed bonus on slow links.
+- **Audio status:** All 12 original QuizUp 2.0 cues in `frontend/assets/audio/manifest.json` remain `"status": "missing"` (no licensed original audio files are redistributed in the repo).

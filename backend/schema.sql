@@ -137,3 +137,8 @@ CREATE TABLE IF NOT EXISTS rematch_requests (
 );
 
 CREATE INDEX IF NOT EXISTS idx_rematch_new_match ON rematch_requests(new_match_id);
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY,
+    applied_at_ms INTEGER NOT NULL
+);

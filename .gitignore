@@ -1,11 +1,18 @@
 # Virtual environments
 .venv
 .venv*
-.venv/
+.venv-workers/
 .venv.nosync
 .venv.nosync/
 venv/
 env/
+python_modules/
+
+# Cloudflare / Wrangler & generated bundle staging
+.wrangler/
+.dev.vars
+.dev.vars.*
+src/backend/
 
 # Python caches & artifacts
 __pycache__/

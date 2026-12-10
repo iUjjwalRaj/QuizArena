@@ -24,7 +24,7 @@ from backend.config import (
     XP_NON_COMPLETED,
     XP_WIN,
 )
-from backend.db import write_tx
+from backend.db import run_in_write_tx
 from backend.errors import ApiError
 from backend.questions import QuestionBank
 from backend.rankings import get_topic_with_progress
@@ -547,13 +547,13 @@ def poll_match_state(
     now_ms: int,
 ) -> dict[str, Any]:
     """Touch viewer presence, advance elapsed phases, and return safe match payload."""
-    with write_tx(conn):
-        match = _load_match(conn, match_id)
-        participants = _load_participants(conn, match_id)
+    def _tx(tx):
+        match = _load_match(tx, match_id)
+        participants = _load_participants(tx, match_id)
         viewer = _assert_participant(participants, viewer_player_id)
 
         if match["status"] in ACTIVE_MATCH_STATUSES and viewer["left_at_ms"] is None:
-            conn.execute(
+            tx.execute(
                 """
                 UPDATE match_participants
                 SET last_seen_ms = ?, connected = 1
@@ -561,13 +561,15 @@ def poll_match_state(
                 """,
                 (now_ms, match_id, viewer_player_id),
             )
-            match = advance_match(conn, match_id, now_ms)
+            match = advance_match(tx, match_id, now_ms)
         elif match["status"] in ACTIVE_MATCH_STATUSES:
-            match = advance_match(conn, match_id, now_ms)
+            match = advance_match(tx, match_id, now_ms)
 
         return serialize_match_state(
-            conn, match["id"], viewer_player_id, question_bank, now_ms
+            tx, match["id"], viewer_player_id, question_bank, now_ms
         )
+
+    return run_in_write_tx(conn, _tx)
 
 
 def submit_answer(
@@ -590,13 +592,13 @@ def submit_answer(
     ):
         raise ApiError("INVALID_OPTION", "selected_option must be 0, 1, 2, or 3.", status_code=400)
 
-    with write_tx(conn):
-        match = _load_match(conn, match_id)
-        participants = _load_participants(conn, match_id)
+    def _tx(tx):
+        match = _load_match(tx, match_id)
+        participants = _load_participants(tx, match_id)
         viewer = _assert_participant(participants, player_id)
 
         if match["status"] in ACTIVE_MATCH_STATUSES and viewer["left_at_ms"] is None:
-            conn.execute(
+            tx.execute(
                 """
                 UPDATE match_participants
                 SET last_seen_ms = ?, connected = 1
@@ -605,7 +607,7 @@ def submit_answer(
                 (now_ms, match_id, player_id),
             )
 
-        match = advance_match(conn, match_id, now_ms)
+        match = advance_match(tx, match_id, now_ms)
 
         if match["status"] not in ACTIVE_MATCH_STATUSES:
             raise ApiError(
@@ -616,7 +618,7 @@ def submit_answer(
             )
 
         current_round = int(match["current_round"])
-        existing = conn.execute(
+        existing = tx.execute(
             """
             SELECT selected_option, request_id, received_at_ms
             FROM match_answers
@@ -629,7 +631,7 @@ def submit_answer(
             if int(existing["selected_option"]) == selected_option:
                 # Idempotent retry for already-accepted answer.
                 payload = serialize_match_state(
-                    conn, match_id, player_id, question_bank, now_ms
+                    tx, match_id, player_id, question_bank, now_ms
                 )
                 payload["answer_acceptance"] = {
                     "accepted": True,
@@ -667,14 +669,14 @@ def submit_answer(
 
         deadline_ms = int(match["phase_deadline_ms"])
         if now_ms > deadline_ms:
-            match = advance_match(conn, match_id, now_ms)
+            match = advance_match(tx, match_id, now_ms)
             raise ApiError(
                 "ROUND_EXPIRED",
                 "Time expired for this round.",
                 status_code=409,
             )
 
-        round_row = conn.execute(
+        round_row = tx.execute(
             """
             SELECT question_id, options_order_json
             FROM match_rounds
@@ -690,7 +692,7 @@ def submit_answer(
         remaining_ms = max(0, deadline_ms - now_ms)
         points = compute_points(is_correct, remaining_ms)
 
-        conn.execute(
+        tx.execute(
             """
             INSERT INTO match_answers (
                 match_id, round_number, player_id, selected_option,
@@ -711,15 +713,15 @@ def submit_answer(
         )
 
         # Bump state_version so opponent polling sees "opponent answered" immediately.
-        conn.execute(
+        tx.execute(
             "UPDATE matches SET state_version = state_version + 1 WHERE id = ?",
             (match_id,),
         )
         # Advance immediately to reveal if all participants have now answered.
-        advance_match(conn, match_id, now_ms)
+        advance_match(tx, match_id, now_ms)
 
         payload = serialize_match_state(
-            conn, match_id, player_id, question_bank, now_ms
+            tx, match_id, player_id, question_bank, now_ms
         )
         payload["answer_acceptance"] = {
             "accepted": True,
@@ -728,6 +730,8 @@ def submit_answer(
             "selected_option": selected_option,
         }
         return payload
+
+    return run_in_write_tx(conn, _tx)
 
 
 def leave_match(
@@ -738,13 +742,13 @@ def leave_match(
     now_ms: int,
 ) -> dict[str, Any]:
     """Voluntarily leave an active match (forfeit for duels, cancel for practice)."""
-    with write_tx(conn):
-        match = _load_match(conn, match_id)
-        participants = _load_participants(conn, match_id)
+    def _tx(tx):
+        match = _load_match(tx, match_id)
+        participants = _load_participants(tx, match_id)
         _assert_participant(participants, player_id)
 
         if match["status"] in ACTIVE_MATCH_STATUSES:
-            conn.execute(
+            tx.execute(
                 """
                 UPDATE match_participants
                 SET left_at_ms = ?, connected = 0
@@ -752,11 +756,13 @@ def leave_match(
                 """,
                 (now_ms, match_id, player_id),
             )
-            advance_match(conn, match_id, now_ms)
+            advance_match(tx, match_id, now_ms)
 
         return serialize_match_state(
-            conn, match_id, player_id, question_bank, now_ms
+            tx, match_id, player_id, question_bank, now_ms
         )
+
+    return run_in_write_tx(conn, _tx)
 
 
 def serialize_match_state(
@@ -940,26 +946,26 @@ def get_match_results(
     now_ms: int,
 ) -> dict[str, Any]:
     """Advance match if overdue and return complete results + 7-question answer review."""
-    with write_tx(conn):
-        match = _load_match(conn, match_id)
-        participants = _load_participants(conn, match_id)
+    def _tx(tx):
+        match = _load_match(tx, match_id)
+        participants = _load_participants(tx, match_id)
         _assert_participant(participants, viewer_player_id)
         if match["status"] in ACTIVE_MATCH_STATUSES:
-            match = advance_match(conn, match_id, now_ms)
+            match = advance_match(tx, match_id, now_ms)
 
         state = serialize_match_state(
-            conn, match_id, viewer_player_id, question_bank, now_ms
+            tx, match_id, viewer_player_id, question_bank, now_ms
         )
 
         if match["status"] in ACTIVE_MATCH_STATUSES:
             state["pending"] = True
             state["review"] = []
             state["topic_progress"] = get_topic_with_progress(
-                conn, match["topic_id"], viewer_player_id
+                tx, match["topic_id"], viewer_player_id
             )
             return state
 
-        rounds = conn.execute(
+        rounds = tx.execute(
             """
             SELECT round_number, question_id, options_order_json
             FROM match_rounds
@@ -968,7 +974,7 @@ def get_match_results(
             """,
             (match_id,),
         ).fetchall()
-        all_answers = conn.execute(
+        all_answers = tx.execute(
             """
             SELECT round_number, player_id, selected_option, is_correct, points_awarded
             FROM match_answers
@@ -1025,21 +1031,23 @@ def get_match_results(
         state["pending"] = False
         state["review"] = review
         state["topic_progress"] = get_topic_with_progress(
-            conn, match["topic_id"], viewer_player_id
+            tx, match["topic_id"], viewer_player_id
         )
         state["opponent_topic_progress"] = (
-            get_topic_with_progress(conn, match["topic_id"], opp_id)
+            get_topic_with_progress(tx, match["topic_id"], opp_id)
             if opp_id
             else None
         )
         return state
 
+    return run_in_write_tx(conn, _tx)
+
 
 def cleanup_unfinished_on_startup(conn: sqlite3.Connection, now_ms: int) -> dict[str, int]:
     """Explicit server-startup cleanup: clear ephemeral queues, expire rooms, cancel unfinished matches."""
-    with write_tx(conn):
-        q_deleted = conn.execute("DELETE FROM queue_tickets").rowcount
-        r_expired = conn.execute(
+    def _tx(tx):
+        q_deleted = tx.execute("DELETE FROM queue_tickets").rowcount
+        r_expired = tx.execute(
             """
             UPDATE rooms
             SET status = 'expired', updated_at_ms = ?
@@ -1048,7 +1056,7 @@ def cleanup_unfinished_on_startup(conn: sqlite3.Connection, now_ms: int) -> dict
             (now_ms,),
         ).rowcount
 
-        unfinished = conn.execute(
+        unfinished = tx.execute(
             """
             SELECT id
             FROM matches
@@ -1059,9 +1067,9 @@ def cleanup_unfinished_on_startup(conn: sqlite3.Connection, now_ms: int) -> dict
         canceled_matches = 0
         for row in unfinished:
             mid = row["id"]
-            participants = _load_participants(conn, mid)
-            totals = _recompute_total_scores(conn, mid, participants)
-            conn.execute(
+            participants = _load_participants(tx, mid)
+            totals = _recompute_total_scores(tx, mid, participants)
+            tx.execute(
                 """
                 UPDATE matches
                 SET status = 'canceled',
@@ -1075,7 +1083,7 @@ def cleanup_unfinished_on_startup(conn: sqlite3.Connection, now_ms: int) -> dict
                 (now_ms, mid),
             )
             for p in participants:
-                conn.execute(
+                tx.execute(
                     """
                     UPDATE match_participants
                     SET score = ?, connected = 0, xp_earned = 0, result = 'canceled'
@@ -1085,8 +1093,10 @@ def cleanup_unfinished_on_startup(conn: sqlite3.Connection, now_ms: int) -> dict
                 )
             canceled_matches += 1
 
-    return {
-        "queue_tickets_cleared": int(q_deleted),
-        "rooms_expired": int(r_expired),
-        "matches_canceled": canceled_matches,
-    }
+        return {
+            "queue_tickets_cleared": int(q_deleted),
+            "rooms_expired": int(r_expired),
+            "matches_canceled": canceled_matches,
+        }
+
+    return run_in_write_tx(conn, _tx)

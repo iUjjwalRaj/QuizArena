@@ -90,9 +90,9 @@ def test_voluntary_leave_and_server_restart_cleanup(app, db_path, clock, make_pl
     assert left_state["me"]["result"] == "forfeit_loss"
     assert left_state["me"]["xp_earned"] == 0
 
-    # Start another active match and simulate server restart (create_app on same db_path).
+    # Start another active match and simulate an explicit local restart cleanup.
     c, d, active_id = _start_duel(clock, make_player, topic_id="russia")
-    restarted_app = create_app(database_path=db_path, now_ms_fn=clock)
+    restarted_app = create_app(database_path=db_path, now_ms_fn=clock, cleanup_on_start=True)
 
     # Completed India rankings survived restart.
     lb = w.get("/api/rankings/india").get_json()

@@ -22,8 +22,9 @@ from backend.config import (
     POLL_INTERVAL_MS,
     SESSION_COOKIE_NAME,
     SESSION_TTL_SECONDS,
+    TOPICS,
 )
-from backend.db import get_db, write_tx
+from backend.db import get_db, run_in_write_tx
 from backend.errors import ApiError
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -42,7 +43,8 @@ def _hash_token(raw_token: str) -> str:
 
 def _use_secure_cookie() -> bool:
     flag = os.environ.get("QUIZARENA_HTTPS", "").strip().lower()
-    return flag in ("1", "true", "yes") or bool(request.is_secure)
+    forwarded_proto = request.headers.get("X-Forwarded-Proto", "").strip().lower()
+    return flag in ("1", "true", "yes") or bool(request.is_secure) or forwarded_proto == "https"
 
 
 def _validate_nickname(raw: Any) -> str:
@@ -162,8 +164,10 @@ def health():
     return jsonify(
         {
             "status": "ok",
+            "storage": current_app.config.get("STORAGE_BACKEND", "sqlite"),
             "server_time_ms": now_ms,
             "poll_interval_ms": POLL_INTERVAL_MS,
+            "topic_count": len(TOPICS),
             "question_count": bank.total_count,
         }
     )
@@ -195,11 +199,13 @@ def get_session():
 
     raw_token = request.cookies.get(SESSION_COOKIE_NAME)
     if raw_token:
-        with write_tx(conn):
-            conn.execute(
+        run_in_write_tx(
+            conn,
+            lambda tx: tx.execute(
                 "UPDATE sessions SET last_seen_ms = ? WHERE token_hash = ?",
                 (now_ms, _hash_token(raw_token)),
-            )
+            ),
+        )
 
     active = matchmaking.get_active_activity(conn, player["id"], now_ms)
     topics = rankings.get_player_category_stats(conn, player["id"])
@@ -228,8 +234,8 @@ def setup_session():
 
     if existing is not None:
         # If a valid cookie already exists, update that guest rather than orphaning it.
-        with write_tx(conn):
-            conn.execute(
+        def _update_guest(tx):
+            tx.execute(
                 """
                 UPDATE players
                 SET nickname = ?, avatar_id = ?, updated_at_ms = ?
@@ -237,9 +243,11 @@ def setup_session():
                 """,
                 (nickname, avatar_id, now_ms, existing["id"]),
             )
-            player = conn.execute(
+            return tx.execute(
                 "SELECT * FROM players WHERE id = ?", (existing["id"],)
             ).fetchone()
+
+        player = run_in_write_tx(conn, _update_guest)
         return jsonify(
             {
                 "authenticated": True,
@@ -254,24 +262,26 @@ def setup_session():
     token_hash = _hash_token(raw_token)
     expires_at_ms = now_ms + (SESSION_TTL_SECONDS * 1000)
 
-    with write_tx(conn):
-        conn.execute(
+    def _insert_guest(tx):
+        tx.execute(
             """
             INSERT INTO players (id, nickname, avatar_id, created_at_ms, updated_at_ms)
             VALUES (?, ?, ?, ?, ?)
             """,
             (player_id, nickname, avatar_id, now_ms, now_ms),
         )
-        conn.execute(
+        tx.execute(
             """
             INSERT INTO sessions (token_hash, player_id, created_at_ms, expires_at_ms, last_seen_ms)
             VALUES (?, ?, ?, ?, ?)
             """,
             (token_hash, player_id, now_ms, expires_at_ms, now_ms),
         )
-        player = conn.execute(
+        return tx.execute(
             "SELECT * FROM players WHERE id = ?", (player_id,)
         ).fetchone()
+
+    player = run_in_write_tx(conn, _insert_guest)
 
     resp = jsonify(
         {
@@ -312,8 +322,8 @@ def update_profile():
         else player["avatar_id"]
     )
 
-    with write_tx(conn):
-        conn.execute(
+    def _patch_profile(tx):
+        tx.execute(
             """
             UPDATE players
             SET nickname = ?, avatar_id = ?, updated_at_ms = ?
@@ -321,9 +331,11 @@ def update_profile():
             """,
             (nickname, avatar_id, now_ms, player["id"]),
         )
-        updated = conn.execute(
+        return tx.execute(
             "SELECT * FROM players WHERE id = ?", (player["id"],)
         ).fetchone()
+
+    updated = run_in_write_tx(conn, _patch_profile)
 
     return jsonify(
         {
@@ -531,12 +543,59 @@ def match_rematch_action(match_id: str):
     )
 
 
-def register_frontend_and_errors(app: Flask, frontend_dir: Path) -> None:
-    """Attach error handlers, security headers, and static SPA routes."""
-
+def _register_common_error_and_security_handlers(app: Flask) -> None:
     @app.errorhandler(ApiError)
     def handle_api_error(err: ApiError):
         return jsonify(err.to_dict()), err.status_code
+
+    @app.errorhandler(405)
+    def handle_method_not_allowed(err):
+        return (
+            jsonify(
+                {
+                    "error": {
+                        "code": "METHOD_NOT_ALLOWED",
+                        "message": "Method not allowed.",
+                        "details": {},
+                    }
+                }
+            ),
+            405,
+        )
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        if request.path == "/api" or request.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+
+def register_api_errors(app: Flask) -> None:
+    """Attach JSON-only API error handlers and security headers (Workers mode)."""
+    _register_common_error_and_security_handlers(app)
+
+    @app.errorhandler(404)
+    def handle_api_not_found(err):
+        return (
+            jsonify(
+                {
+                    "error": {
+                        "code": "NOT_FOUND",
+                        "message": "API endpoint not found.",
+                        "details": {},
+                    }
+                }
+            ),
+            404,
+        )
+
+
+def register_frontend_and_errors(app: Flask, frontend_dir: Path) -> None:
+    """Attach error handlers, security headers, and static SPA routes."""
+    _register_common_error_and_security_handlers(app)
 
     @app.errorhandler(404)
     def handle_not_found(err):
@@ -554,13 +613,6 @@ def register_frontend_and_errors(app: Flask, frontend_dir: Path) -> None:
                 404,
             )
         return send_from_directory(frontend_dir, "index.html")
-
-    @app.after_request
-    def add_security_headers(response):
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "same-origin")
-        return response
 
     @app.get("/")
     def index():
