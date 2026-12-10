@@ -1,0 +1,79 @@
+/* Classic QuizUp 2.0 measured design tokens (from GSMarena & TekNoticias references) */
+
+:root {
+  /* Browse & Topic surfaces */
+  --bg-browse: #FFFFFF;
+  --bg-browse-alt: #F4F5F7;
+  --bg-charcoal: #3D3D3D;
+  --bg-charcoal-deep: #2C2C2E;
+  --header-coral: #F05557;
+  --header-coral-hover: #E04446;
+
+  /* Browse ink & borders */
+  --ink-dark: #22252A;
+  --ink-muted: #666A73;
+  --ink-light: #FFFFFF;
+  --border-light: #E2E5E9;
+  --border-strong: #C5CBD3;
+
+  /* Duel & Results stages */
+  --duel-bg: #000000;
+  --results-bg: #040707;
+  --duel-cyan: #13AECA;
+  --duel-cyan-dark: #006D82;
+  --duel-green: #4DBB77;
+  --duel-green-edge: #16C87A;
+  --duel-red: #F16365;
+  --duel-red-edge: #E75C5F;
+
+  /* Duel answer buttons */
+  --ans-neutral-bg: #FFFFFF;
+  --ans-neutral-ink: #22252A;
+  --ans-locked-bg: #E5F8FC;
+  --ans-locked-border: #13AECA;
+  --ans-correct-bg: #017C45;
+  --ans-wrong-bg: #9A3334;
+
+  /* Results stacked buttons & gradient */
+  --btn-rematch-bg: #F05557;
+  --btn-rematch-hover: #DF4547;
+  --btn-another-bg: #881F24;
+  --btn-another-hover: #73181D;
+  --btn-details-bg: #666667;
+  --btn-details-hover: #565657;
+  --win-gradient: linear-gradient(90deg, #8571B3 0%, #A96AAC 38%, #D75E8F 68%, #F15E4F 100%);
+
+  /* Topic tile palette (vibrant classic QuizUp rounded squares) */
+  --topic-cs: #2596BE;
+  --topic-history: #D47A34;
+  --topic-geography: #1B9E6E;
+  --topic-india: #E06246;
+  --topic-japan: #CC4962;
+  --topic-russia: #5A6FA8;
+
+  /* Typography (local geometric substitute for Gotham) */
+  --font-sans: "Avenir Next", "Avenir", "Century Gothic", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Measured geometry */
+  --radius-duel-btn: 6px;
+  --radius-tile: 18px;
+  --radius-pill: 999px;
+  --radius-sheet: 14px;
+
+  --duel-avatar-size: 44px;
+  --results-avatar-size: 108px;
+  --results-ring-width: 5px;
+  --edge-bar-width: 4px;
+
+  --max-browse: 980px;
+  --max-duel: 500px;
+  --max-results: 460px;
+
+  /* Motion timings */
+  --dur-press: 90ms;
+  --dur-reveal: 160ms;
+  --dur-view: 220ms;
+  --dur-score: 260ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

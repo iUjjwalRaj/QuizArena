@@ -1,0 +1,1082 @@
+[
+  {
+    "id": "cs-01",
+    "topic_id": "computer-science",
+    "prompt": "What is the worst-case time complexity of binary search on a sorted array of n elements?",
+    "options": ["O(log n)", "O(1)", "O(n)", "O(n log n)"],
+    "correct_index": 0,
+    "explanation": "Binary search halves the remaining search interval at each comparison, giving logarithmic worst-case time O(log n).",
+    "source": {"label": "CLRS Introduction to Algorithms", "reference": "4th ed., Chapter 2, Exercise 2.3-6 (Binary Search)"}
+  },
+  {
+    "id": "cs-02",
+    "topic_id": "computer-science",
+    "prompt": "Which HTTP status code indicates that a newly created resource has been stored on the server?",
+    "options": ["200 OK", "201 Created", "204 No Content", "304 Not Modified"],
+    "correct_index": 1,
+    "explanation": "RFC 9110 defines 201 Created as the response status when a request succeeds and creates one or more new resources.",
+    "source": {"label": "IETF RFC 9110", "reference": "HTTP Semantics, Section 15.3.2 (201 Created)"}
+  },
+  {
+    "id": "cs-03",
+    "topic_id": "computer-science",
+    "prompt": "Which data structure follows the Last-In, First-Out (LIFO) access order?",
+    "options": ["Queue", "Stack", "Binary heap", "Hash table"],
+    "correct_index": 1,
+    "explanation": "A stack pushes and pops elements from the same end, so the most recently pushed item is removed first.",
+    "source": {"label": "CLRS Introduction to Algorithms", "reference": "4th ed., Section 10.1 (Stacks and Queues)"}
+  },
+  {
+    "id": "cs-04",
+    "topic_id": "computer-science",
+    "prompt": "In C, which operator returns the memory address of a variable?",
+    "options": ["*", "&", "->", "%"],
+    "correct_index": 1,
+    "explanation": "The unary address-of operator & yields a pointer to its operand, whereas * dereferences a pointer.",
+    "source": {"label": "ISO/IEC 9899 (C Standard)", "reference": "Address and indirection operators (& and *)"}
+  },
+  {
+    "id": "cs-05",
+    "topic_id": "computer-science",
+    "prompt": "What port number is assigned by default to unencrypted HTTP traffic?",
+    "options": ["22", "53", "80", "443"],
+    "correct_index": 2,
+    "explanation": "TCP port 80 is the standard default port for HTTP, whereas port 443 is used for HTTPS.",
+    "source": {"label": "IANA Service Name and Port Registry", "reference": "TCP port 80 (http) and port 443 (https)"}
+  },
+  {
+    "id": "cs-06",
+    "topic_id": "computer-science",
+    "prompt": "In Python, which built-in type is immutable after creation?",
+    "options": ["list", "dict", "set", "tuple"],
+    "correct_index": 3,
+    "explanation": "A Python tuple is an immutable sequence, while list, dict, and set can all be modified in place.",
+    "source": {"label": "Python 3 Standard Library Docs", "reference": "Built-in Types — Sequence Types (tuple)"}
+  },
+  {
+    "id": "cs-07",
+    "topic_id": "computer-science",
+    "prompt": "Which logic gate outputs 1 only when its two binary inputs are different?",
+    "options": ["AND", "OR", "XOR", "NAND"],
+    "correct_index": 2,
+    "explanation": "Exclusive OR (XOR) produces 1 when exactly one of its two inputs is 1 and outputs 0 when both match.",
+    "source": {"label": "Digital Design (Morris Mano)", "reference": "Chapter 2 — Boolean Algebra and Logic Gates"}
+  },
+  {
+    "id": "cs-08",
+    "topic_id": "computer-science",
+    "prompt": "Which SQL clause filters rows before grouping or aggregation occurs?",
+    "options": ["WHERE", "HAVING", "ORDER BY", "GROUP BY"],
+    "correct_index": 0,
+    "explanation": "WHERE filters individual rows prior to GROUP BY, whereas HAVING filters grouped rows after aggregation.",
+    "source": {"label": "SQLite Query Language Docs", "reference": "SELECT statement evaluation order (WHERE vs HAVING)"}
+  },
+  {
+    "id": "cs-09",
+    "topic_id": "computer-science",
+    "prompt": "How many bits make up one IPv4 address?",
+    "options": ["16 bits", "32 bits", "64 bits", "128 bits"],
+    "correct_index": 1,
+    "explanation": "IPv4 addresses are 32-bit numbers usually written as four decimal octets, while IPv6 addresses are 128 bits.",
+    "source": {"label": "IETF RFC 791", "reference": "Internet Protocol — Section 3.1 (32-bit addresses)"}
+  },
+  {
+    "id": "cs-10",
+    "topic_id": "computer-science",
+    "prompt": "Which sorting algorithm has O(n log n) worst-case time complexity without randomized pivots?",
+    "options": ["Bubble sort", "Insertion sort", "Merge sort", "Selection sort"],
+    "correct_index": 2,
+    "explanation": "Merge sort repeatedly splits and merges halves in O(n log n) time in best, average, and worst cases.",
+    "source": {"label": "CLRS Introduction to Algorithms", "reference": "4th ed., Section 2.3 (Designing Algorithms — Merge Sort)"}
+  },
+  {
+    "id": "cs-11",
+    "topic_id": "computer-science",
+    "prompt": "In IEEE 754 single-precision floating-point format, how many total bits represent a number?",
+    "options": ["16", "32", "64", "80"],
+    "correct_index": 1,
+    "explanation": "IEEE 754 binary32 uses 1 sign bit, 8 exponent bits, and 23 fraction bits for 32 bits total.",
+    "source": {"label": "IEEE 754 Standard", "reference": "binary32 single-precision floating-point format"}
+  },
+  {
+    "id": "cs-12",
+    "topic_id": "computer-science",
+    "prompt": "Which traversal visits a binary search tree's keys in sorted ascending order?",
+    "options": ["Pre-order", "In-order", "Post-order", "Level-order"],
+    "correct_index": 1,
+    "explanation": "In-order traversal visits the left subtree, the node itself, and then the right subtree, yielding sorted keys.",
+    "source": {"label": "CLRS Introduction to Algorithms", "reference": "4th ed., Section 12.1 (Binary Search Trees — Inorder Tree Walk)"}
+  },
+  {
+    "id": "cs-13",
+    "topic_id": "computer-science",
+    "prompt": "Which protocol resolves human-readable domain names into IP addresses?",
+    "options": ["DNS", "ARP", "ICMP", "SMTP"],
+    "correct_index": 0,
+    "explanation": "The Domain Name System (DNS) maps domain names to IP addresses and other resource records.",
+    "source": {"label": "IETF RFC 1034", "reference": "Domain Names — Concepts and Facilities"}
+  },
+  {
+    "id": "cs-14",
+    "topic_id": "computer-science",
+    "prompt": "In relational databases, what does a FOREIGN KEY constraint enforce?",
+    "options": ["Column uniqueness", "Referential integrity", "Automatic indexing", "Row encryption"],
+    "correct_index": 1,
+    "explanation": "A foreign key ensures that values in the referencing column match existing primary or unique key values in the parent table.",
+    "source": {"label": "SQLite Documentation", "reference": "SQLite Foreign Key Support"}
+  },
+  {
+    "id": "cs-15",
+    "topic_id": "computer-science",
+    "prompt": "Which HTTP cookie attribute prevents client-side JavaScript from reading the cookie via document.cookie?",
+    "options": ["SameSite", "Secure", "HttpOnly", "Max-Age"],
+    "correct_index": 2,
+    "explanation": "HttpOnly instructs browsers to exclude the cookie from client-side script access such as document.cookie.",
+    "source": {"label": "IETF RFC 6265", "reference": "HTTP State Management Mechanism — Section 5.2.6 (HttpOnly)"}
+  },
+  {
+    "id": "cs-16",
+    "topic_id": "computer-science",
+    "prompt": "What does the C function malloc() return when an allocation request fails?",
+    "options": ["-1", "0xFFFF", "NULL", "EOF"],
+    "correct_index": 2,
+    "explanation": "In C, malloc() returns a null pointer (NULL) if the requested memory block cannot be allocated.",
+    "source": {"label": "ISO/IEC 9899 (C Standard)", "reference": "stdlib.h — The malloc function"}
+  },
+  {
+    "id": "cs-17",
+    "topic_id": "computer-science",
+    "prompt": "Which graph traversal algorithm uses a queue to explore vertices level by level?",
+    "options": ["Depth-first search", "Breadth-first search", "Topological sort", "Kruskal's algorithm"],
+    "correct_index": 1,
+    "explanation": "Breadth-first search (BFS) uses a FIFO queue to discover all vertices at distance k before moving to distance k + 1.",
+    "source": {"label": "CLRS Introduction to Algorithms", "reference": "4th ed., Section 20.2 (Breadth-First Search)"}
+  },
+  {
+    "id": "cs-18",
+    "topic_id": "computer-science",
+    "prompt": "In ACID database transactions, what does the letter I stand for?",
+    "options": ["Integrity", "Isolation", "Indexing", "Idempotency"],
+    "correct_index": 1,
+    "explanation": "ACID stands for Atomicity, Consistency, Isolation, and Durability.",
+    "source": {"label": "SQLite Atomic Commit Docs", "reference": "ACID properties of database transactions"}
+  },
+  {
+    "id": "cs-19",
+    "topic_id": "computer-science",
+    "prompt": "Which regular-expression quantifier matches zero or one occurrence of the preceding token?",
+    "options": ["*", "+", "?", "{2}"],
+    "correct_index": 2,
+    "explanation": "The ? quantifier makes the preceding atom optional (0 or 1 match), whereas * matches 0+ and + matches 1+.",
+    "source": {"label": "Python 3 re Module Docs", "reference": "Regular Expression Syntax (? quantifier)"}
+  },
+  {
+    "id": "cs-20",
+    "topic_id": "computer-science",
+    "prompt": "Which Git command creates a local copy of a remote repository along with its commit history?",
+    "options": ["git init", "git clone", "git stage", "git stash"],
+    "correct_index": 1,
+    "explanation": "git clone copies an existing remote repository, its history, and its default branch into a new local directory.",
+    "source": {"label": "Git Reference Manual", "reference": "git-clone documentation"}
+  },
+  {
+    "id": "wh-01",
+    "topic_id": "world-history",
+    "prompt": "In which year did the Western Roman Empire fall with the deposition of Romulus Augustulus?",
+    "options": ["313 CE", "410 CE", "476 CE", "532 CE"],
+    "correct_index": 2,
+    "explanation": "In 476 CE, Germanic leader Odoacer deposed Emperor Romulus Augustulus, marking the traditional end of the Western Roman Empire.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Western Roman Empire — 476 CE deposition"}
+  },
+  {
+    "id": "wh-02",
+    "topic_id": "world-history",
+    "prompt": "Which ancient writing system used wedge-shaped marks pressed into clay tablets in Mesopotamia?",
+    "options": ["Hieroglyphics", "Cuneiform", "Linear B", "Runes"],
+    "correct_index": 1,
+    "explanation": "Sumerian scribes developed cuneiform around 3200 BCE by pressing a reed stylus into wet clay.",
+    "source": {"label": "British Museum / Britannica", "reference": "Cuneiform script of ancient Mesopotamia"}
+  },
+  {
+    "id": "wh-03",
+    "topic_id": "world-history",
+    "prompt": "Who invented the European movable-type metal printing press around 1440?",
+    "options": ["Johannes Gutenberg", "Galileo Galilei", "Erasmus of Rotterdam", "Martin Luther"],
+    "correct_index": 0,
+    "explanation": "Johannes Gutenberg developed mechanical movable-type printing in Mainz, Germany, in the mid-15th century.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Johannes Gutenberg — Printing press"}
+  },
+  {
+    "id": "wh-04",
+    "topic_id": "world-history",
+    "prompt": "Which 1215 English charter established that the monarch was subject to the law of the land?",
+    "options": ["Treaty of Verdun", "Magna Carta", "Bill of Rights", "Edict of Nantes"],
+    "correct_index": 1,
+    "explanation": "King John sealed Magna Carta at Runnymede in June 1215, placing legal limits on royal power.",
+    "source": {"label": "UK National Archives", "reference": "Magna Carta (1215)"}
+  },
+  {
+    "id": "wh-05",
+    "topic_id": "world-history",
+    "prompt": "Which 1919 peace treaty formally ended World War I between Germany and the Allied Powers?",
+    "options": ["Treaty of Tordesillas", "Treaty of Westphalia", "Treaty of Versailles", "Treaty of Utrecht"],
+    "correct_index": 2,
+    "explanation": "The Treaty of Versailles was signed on June 28, 1919, officially ending the state of war between Germany and the Allies.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Treaty of Versailles (1919)"}
+  },
+  {
+    "id": "wh-06",
+    "topic_id": "world-history",
+    "prompt": "In which city did the storming of the Bastille take place on July 14, 1789?",
+    "options": ["Lyon", "Marseille", "Paris", "Versailles"],
+    "correct_index": 2,
+    "explanation": "Armed citizens of Paris stormed the Bastille fortress-prison on July 14, 1789, a key flashpoint of the French Revolution.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Storming of the Bastille (Paris, 1789)"}
+  },
+  {
+    "id": "wh-07",
+    "topic_id": "world-history",
+    "prompt": "Which maritime empire was ruled from Constantinople for over a thousand years until 1453?",
+    "options": ["Byzantine Empire", "Carolingian Empire", "Parthian Empire", "Achaemenid Empire"],
+    "correct_index": 0,
+    "explanation": "The Byzantine (Eastern Roman) Empire had its capital at Constantinople until Ottoman forces captured the city in 1453.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Byzantine Empire and Fall of Constantinople (1453)"}
+  },
+  {
+    "id": "wh-08",
+    "topic_id": "world-history",
+    "prompt": "Which 18th-century Scottish engineer's separate condenser vastly improved the efficiency of steam engines?",
+    "options": ["James Watt", "George Stephenson", "Michael Faraday", "Richard Arkwright"],
+    "correct_index": 0,
+    "explanation": "James Watt patented his separate condenser in 1769, dramatically reducing fuel consumption and accelerating the Industrial Revolution.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "James Watt — Steam engine improvements"}
+  },
+  {
+    "id": "wh-09",
+    "topic_id": "world-history",
+    "prompt": "Which Mesoamerican civilization built the hilltop capital of Tenochtitlan on Lake Texcoco?",
+    "options": ["Maya", "Inca", "Aztec", "Olmec"],
+    "correct_index": 2,
+    "explanation": "The Mexica (Aztecs) founded Tenochtitlan in 1325 on an island in Lake Texcoco, now Mexico City.",
+    "source": {"label": "UNESCO / Britannica", "reference": "Tenochtitlan — Aztec capital"}
+  },
+  {
+    "id": "wh-10",
+    "topic_id": "world-history",
+    "prompt": "In which year was the United Nations Charter signed in San Francisco?",
+    "options": ["1919", "1945", "1951", "1957"],
+    "correct_index": 1,
+    "explanation": "Delegates from 50 nations signed the UN Charter in San Francisco on June 26, 1945, after World War II.",
+    "source": {"label": "United Nations Official History", "reference": "Charter of the United Nations (1945)"}
+  },
+  {
+    "id": "wh-11",
+    "topic_id": "world-history",
+    "prompt": "Which three-language stone stele discovered in 1799 helped scholars decipher Egyptian hieroglyphs?",
+    "options": ["Behistun Inscription", "Rosetta Stone", "Code of Hammurabi", "Cyrus Cylinder"],
+    "correct_index": 1,
+    "explanation": "The Rosetta Stone bore a decree in hieroglyphic, Demotic, and Ancient Greek scripts, enabling Champollion's breakthrough.",
+    "source": {"label": "British Museum", "reference": "The Rosetta Stone (196 BCE decree, found 1799)"}
+  },
+  {
+    "id": "wh-12",
+    "topic_id": "world-history",
+    "prompt": "Which Chinese dynasty standardized weights, measures, and script while beginning early Great Wall links around 221 BCE?",
+    "options": ["Han", "Qin", "Tang", "Ming"],
+    "correct_index": 1,
+    "explanation": "Qin Shi Huang unified China in 221 BCE under the Qin dynasty, standardizing currency, script, axle widths, and weights.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Qin dynasty (221–207 BCE)"}
+  },
+  {
+    "id": "wh-13",
+    "topic_id": "world-history",
+    "prompt": "Which 1947 U.S. initiative provided economic aid to rebuild Western European economies after World War II?",
+    "options": ["Bretton Woods Accord", "Marshall Plan", "Dawes Plan", "Atlantic Charter"],
+    "correct_index": 1,
+    "explanation": "Officially the European Recovery Program, the Marshall Plan was announced in 1947 and delivered over $13 billion in aid.",
+    "source": {"label": "U.S. National Archives", "reference": "Marshall Plan (European Recovery Program, 1948)"}
+  },
+  {
+    "id": "wh-14",
+    "topic_id": "world-history",
+    "prompt": "Who led the 1911–1912 Antarctic expedition that became the first to reach the South Pole?",
+    "options": ["Robert Falcon Scott", "Ernest Shackleton", "Roald Amundsen", "Fridtjof Nansen"],
+    "correct_index": 2,
+    "explanation": "Norwegian explorer Roald Amundsen's team reached the geographic South Pole on December 14, 1911.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Roald Amundsen — South Pole expedition (1911)"}
+  },
+  {
+    "id": "wh-15",
+    "topic_id": "world-history",
+    "prompt": "Which West African kingdom of the 14th century was centered on Timbuktu and ruled by Mansa Musa?",
+    "options": ["Mali Empire", "Kingdom of Kush", "Zulu Kingdom", "Aksumite Empire"],
+    "correct_index": 0,
+    "explanation": "Mansa Musa ruled the Mali Empire from roughly 1312 to 1337, making Timbuktu a major center of trade and scholarship.",
+    "source": {"label": "UNESCO / Britannica", "reference": "Mali Empire and Mansa Musa"}
+  },
+  {
+    "id": "wh-16",
+    "topic_id": "world-history",
+    "prompt": "Which Italian astronomer first observed the four largest moons of Jupiter in 1610?",
+    "options": ["Nicolaus Copernicus", "Tycho Brahe", "Johannes Kepler", "Galileo Galilei"],
+    "correct_index": 3,
+    "explanation": "Using an improved telescope in January 1610, Galileo Galilei discovered Io, Europa, Ganymede, and Callisto.",
+    "source": {"label": "NASA / Britannica", "reference": "Galileo Galilei — Sidereus Nuncius (1610)"}
+  },
+  {
+    "id": "wh-17",
+    "topic_id": "world-history",
+    "prompt": "In which year did the Berlin Wall fall, opening border crossings between East and West Berlin?",
+    "options": ["1985", "1989", "1991", "1993"],
+    "correct_index": 1,
+    "explanation": "The Berlin Wall opened on the night of November 9, 1989, leading to German reunification in 1990.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Fall of the Berlin Wall (November 9, 1989)"}
+  },
+  {
+    "id": "wh-18",
+    "topic_id": "world-history",
+    "prompt": "Which medical pioneer discovered penicillin in 1928 while studying Staphylococcus bacteria?",
+    "options": ["Louis Pasteur", "Robert Koch", "Alexander Fleming", "Edward Jenner"],
+    "correct_index": 2,
+    "explanation": "Scottish bacteriologist Alexander Fleming noticed Penicillium mold inhibiting bacterial colonies in 1928.",
+    "source": {"label": "Nobel Prize Archives", "reference": "Alexander Fleming — Nobel Lecture (1945)"}
+  },
+  {
+    "id": "wh-19",
+    "topic_id": "world-history",
+    "prompt": "Which ancient Greek city-state is known as the birthplace of classical direct democracy in the 5th century BCE?",
+    "options": ["Sparta", "Athens", "Corinth", "Thebes"],
+    "correct_index": 1,
+    "explanation": "Classical Athens practiced direct citizen participation in its Assembly (Ekklesia) during the 5th century BCE.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Athenian democracy"}
+  },
+  {
+    "id": "wh-20",
+    "topic_id": "world-history",
+    "prompt": "Which 1955 conference in Indonesia brought together 29 Asian and African nations to promote non-alignment?",
+    "options": ["Geneva Conference", "Bandung Conference", "Yalta Conference", "Potsdam Conference"],
+    "correct_index": 1,
+    "explanation": "The Asian-African Conference held in Bandung, Indonesia, in April 1955 laid groundwork for the Non-Aligned Movement.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Bandung Conference (1955)"}
+  },
+  {
+    "id": "geo-01",
+    "topic_id": "geography",
+    "prompt": "Which line of latitude lies at 0 degrees and divides Earth into Northern and Southern Hemispheres?",
+    "options": ["Prime Meridian", "Tropic of Cancer", "Equator", "Antarctic Circle"],
+    "correct_index": 2,
+    "explanation": "The Equator is the great circle at 0 degrees latitude equidistant from the North and South Poles.",
+    "source": {"label": "USGS / National Geographic", "reference": "Latitude and the Equator (0 degrees)"}
+  },
+  {
+    "id": "geo-02",
+    "topic_id": "geography",
+    "prompt": "Which South American mountain range runs along the western edge of the continent?",
+    "options": ["Rockies", "Andes", "Alps", "Urals"],
+    "correct_index": 1,
+    "explanation": "The Andes form the longest continental mountain range on Earth along South America's Pacific coast.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Andes Mountains"}
+  },
+  {
+    "id": "geo-03",
+    "topic_id": "geography",
+    "prompt": "Which ocean is the largest and deepest of Earth's oceanic divisions?",
+    "options": ["Atlantic Ocean", "Indian Ocean", "Pacific Ocean", "Southern Ocean"],
+    "correct_index": 2,
+    "explanation": "The Pacific Ocean covers roughly one-third of Earth's surface and contains the Mariana Trench.",
+    "source": {"label": "NOAA Ocean Service", "reference": "Largest and deepest ocean (Pacific Ocean)"}
+  },
+  {
+    "id": "geo-04",
+    "topic_id": "geography",
+    "prompt": "Which narrow waterway connects the Red Sea to the Mediterranean Sea?",
+    "options": ["Panama Canal", "Strait of Malacca", "Suez Canal", "Bering Strait"],
+    "correct_index": 2,
+    "explanation": "Opened in 1869, the Suez Canal links the Mediterranean Sea and the Gulf of Suez in Egypt.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Suez Canal (Egypt)"}
+  },
+  {
+    "id": "geo-05",
+    "topic_id": "geography",
+    "prompt": "Which continent contains no permanently inhabited sovereign countries?",
+    "options": ["Australia", "Antarctica", "South America", "Europe"],
+    "correct_index": 1,
+    "explanation": "Antarctica is governed under the Antarctic Treaty System with scientific research stations rather than sovereign states.",
+    "source": {"label": "Secretariat of the Antarctic Treaty", "reference": "Antarctic Treaty (1959)"}
+  },
+  {
+    "id": "geo-06",
+    "topic_id": "geography",
+    "prompt": "What is the capital city of Australia?",
+    "options": ["Sydney", "Melbourne", "Canberra", "Brisbane"],
+    "correct_index": 2,
+    "explanation": "Canberra was chosen in 1908 as a planned compromise capital between Sydney and Melbourne.",
+    "source": {"label": "Australian Government", "reference": "Parliament of Australia — Canberra"}
+  },
+  {
+    "id": "geo-07",
+    "topic_id": "geography",
+    "prompt": "Which desert covers most of northern Africa from the Atlantic Ocean to the Red Sea?",
+    "options": ["Kalahari", "Gobi", "Sahara", "Atacama"],
+    "correct_index": 2,
+    "explanation": "The Sahara is Earth's largest hot desert, spanning roughly 9.2 million square kilometers across North Africa.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Sahara Desert"}
+  },
+  {
+    "id": "geo-08",
+    "topic_id": "geography",
+    "prompt": "Which river carries the largest volume of water discharge on Earth?",
+    "options": ["Nile", "Amazon", "Yangtze", "Mississippi"],
+    "correct_index": 1,
+    "explanation": "The Amazon River accounts for roughly one-fifth of all river water flowing into the world's oceans.",
+    "source": {"label": "USGS / Britannica", "reference": "Amazon River discharge"}
+  },
+  {
+    "id": "geo-09",
+    "topic_id": "geography",
+    "prompt": "Which European city is straddled by both Europe and Asia across the Bosphorus Strait?",
+    "options": ["Athens", "Sofia", "Istanbul", "Bucharest"],
+    "correct_index": 2,
+    "explanation": "Istanbul spans both sides of the Bosphorus Strait connecting the Black Sea and the Sea of Marmara.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Istanbul — Bosphorus Strait"}
+  },
+  {
+    "id": "geo-10",
+    "topic_id": "geography",
+    "prompt": "Which atmospheric layer contains most of Earth's weather phenomena and clouds?",
+    "options": ["Troposphere", "Stratosphere", "Mesosphere", "Thermosphere"],
+    "correct_index": 0,
+    "explanation": "The troposphere is the lowest atmospheric layer, holding about 75–80% of the atmosphere's mass and almost all water vapor.",
+    "source": {"label": "NASA Earth Observatory", "reference": "Earth's Atmospheric Layers — Troposphere"}
+  },
+  {
+    "id": "geo-11",
+    "topic_id": "geography",
+    "prompt": "Which landlocked country in South America is bordered by Brazil, Bolivia, and Argentina?",
+    "options": ["Uruguay", "Paraguay", "Ecuador", "Chile"],
+    "correct_index": 1,
+    "explanation": "Paraguay and Bolivia are the two landlocked countries in South America; Paraguay borders Brazil, Bolivia, and Argentina.",
+    "source": {"label": "CIA World Factbook / Britannica", "reference": "Paraguay boundaries"}
+  },
+  {
+    "id": "geo-12",
+    "topic_id": "geography",
+    "prompt": "Which African mountain is the highest free-standing volcanic massif and the continent's tallest peak?",
+    "options": ["Mount Kenya", "Mount Kilimanjaro", "Mount Atlas", "Mount Meru"],
+    "correct_index": 1,
+    "explanation": "Mount Kilimanjaro in northeastern Tanzania rises to 5,895 meters above sea level.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "Kilimanjaro National Park"}
+  },
+  {
+    "id": "geo-13",
+    "topic_id": "geography",
+    "prompt": "What is the capital city of Canada?",
+    "options": ["Toronto", "Montreal", "Vancouver", "Ottawa"],
+    "correct_index": 3,
+    "explanation": "Ottawa, in Ontario along the Ottawa River, has served as Canada's federal capital since Confederation in 1867.",
+    "source": {"label": "Government of Canada", "reference": "Ottawa — Capital of Canada"}
+  },
+  {
+    "id": "geo-14",
+    "topic_id": "geography",
+    "prompt": "Which boundary type occurs when two tectonic plates slide horizontally past each other?",
+    "options": ["Divergent boundary", "Convergent boundary", "Transform boundary", "Subduction zone"],
+    "correct_index": 2,
+    "explanation": "At transform boundaries, such as the San Andreas Fault, plates grind horizontally past one another without creating or destroying crust.",
+    "source": {"label": "USGS", "reference": "This Dynamic Earth — Understanding Plate Motions"}
+  },
+  {
+    "id": "geo-15",
+    "topic_id": "geography",
+    "prompt": "Which island country lies directly southeast of mainland Africa across the Mozambique Channel?",
+    "options": ["Sri Lanka", "Madagascar", "Iceland", "New Zealand"],
+    "correct_index": 1,
+    "explanation": "Madagascar is separated from southeastern Africa by the Mozambique Channel in the Indian Ocean.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Madagascar — Geography"}
+  },
+  {
+    "id": "geo-16",
+    "topic_id": "geography",
+    "prompt": "What is the term for a crescent-shaped lake formed when a river meander is cut off from the main channel?",
+    "options": ["Fjord", "Oxbow lake", "Lagoon", "Caldera"],
+    "correct_index": 1,
+    "explanation": "Erosion and sediment deposition can isolate a river bend from the main stream, forming a curved oxbow lake.",
+    "source": {"label": "National Geographic / USGS", "reference": "Fluvial Landforms — Oxbow Lake"}
+  },
+  {
+    "id": "geo-17",
+    "topic_id": "geography",
+    "prompt": "Which sea has no coastlines and is bounded solely by North Atlantic ocean currents?",
+    "options": ["Adriatic Sea", "Sargasso Sea", "Tasman Sea", "Coral Sea"],
+    "correct_index": 1,
+    "explanation": "The Sargasso Sea in the North Atlantic Gyre is defined by four circulating ocean currents rather than land borders.",
+    "source": {"label": "NOAA Ocean Service", "reference": "What is the Sargasso Sea?"}
+  },
+  {
+    "id": "geo-18",
+    "topic_id": "geography",
+    "prompt": "Which mountain pass connects Pakistan and Afghanistan through the Spin Ghar mountains?",
+    "options": ["Brenner Pass", "Khyber Pass", "Zoji La", "Simplon Pass"],
+    "correct_index": 1,
+    "explanation": "The Khyber Pass has served for centuries as a major overland trade and strategic route linking South and Central Asia.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Khyber Pass"}
+  },
+  {
+    "id": "geo-19",
+    "topic_id": "geography",
+    "prompt": "Approximately what percentage of Earth's surface is covered by oceans and seas?",
+    "options": ["About 51%", "About 61%", "About 71%", "About 85%"],
+    "correct_index": 2,
+    "explanation": "Oceans cover roughly 71% of Earth's surface area while land accounts for about 29%.",
+    "source": {"label": "USGS Water Science School", "reference": "How Much Water is There on Earth?"}
+  },
+  {
+    "id": "geo-20",
+    "topic_id": "geography",
+    "prompt": "Which meridian at 0 degrees longitude passes through Greenwich in London?",
+    "options": ["International Date Line", "Prime Meridian", "Tropic of Capricorn", "Arctic Circle"],
+    "correct_index": 1,
+    "explanation": "Adopted internationally in 1884, the Prime Meridian at 0 degrees longitude runs through the Royal Observatory at Greenwich.",
+    "source": {"label": "Royal Museums Greenwich", "reference": "The Prime Meridian (1884)"}
+  },
+  {
+    "id": "in-01",
+    "topic_id": "india",
+    "prompt": "Which Indian standard time offset is observed nationwide ahead of Coordinated Universal Time (UTC)?",
+    "options": ["UTC+05:00", "UTC+05:30", "UTC+06:00", "UTC+04:30"],
+    "correct_index": 1,
+    "explanation": "Indian Standard Time (IST) is UTC+05:30, calculated from the 82.5 degrees East meridian near Mirzapur.",
+    "source": {"label": "CSIR-NPL / NCERT Geography", "reference": "Indian Standard Time (82°30'E, UTC+05:30)"}
+  },
+  {
+    "id": "in-02",
+    "topic_id": "india",
+    "prompt": "On which date did the Constitution of India come into effect, celebrated as Republic Day?",
+    "options": ["August 15, 1947", "November 26, 1949", "January 26, 1950", "January 30, 1948"],
+    "correct_index": 2,
+    "explanation": "Adopted on November 26, 1949, the Constitution of India came into full force on January 26, 1950.",
+    "source": {"label": "Ministry of Law and Justice, India", "reference": "Constitution of India — Commencement (26 January 1950)"}
+  },
+  {
+    "id": "in-03",
+    "topic_id": "india",
+    "prompt": "Which river flows eastward across peninsular India into the Bay of Bengal and is known as the Dakshin Ganga?",
+    "options": ["Narmada", "Tapti", "Godavari", "Mahi"],
+    "correct_index": 2,
+    "explanation": "The Godavari is the longest river in peninsular India, rising in Maharashtra and emptying into the Bay of Bengal.",
+    "source": {"label": "NCERT Class IX Geography", "reference": "Drainage — The Peninsular Rivers (Godavari Basin)"}
+  },
+  {
+    "id": "in-04",
+    "topic_id": "india",
+    "prompt": "Which ancient Indus Valley site in Gujarat is famous for its brick dockyard and maritime trade?",
+    "options": ["Lothal", "Kalibangan", "Rakhigarhi", "Banawali"],
+    "correct_index": 0,
+    "explanation": "Lothal, excavated near the Gulf of Khambhat in Gujarat, features a large brick basin identified as a Harappan dockyard.",
+    "source": {"label": "Archaeological Survey of India", "reference": "Lothal Harappan Site, Gujarat"}
+  },
+  {
+    "id": "in-05",
+    "topic_id": "india",
+    "prompt": "In which Indian state are the rock-cut Ajanta and Ellora Caves located?",
+    "options": ["Madhya Pradesh", "Maharashtra", "Karnataka", "Odisha"],
+    "correct_index": 1,
+    "explanation": "Both Ajanta and Ellora UNESCO World Heritage cave complexes are located in the Aurangabad (Chhatrapati Sambhajinagar) district of Maharashtra.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "Ajanta Caves and Ellora Caves, Maharashtra"}
+  },
+  {
+    "id": "in-06",
+    "topic_id": "india",
+    "prompt": "Which Indian physicist won the 1930 Nobel Prize in Physics for his discovery of light scattering?",
+    "options": ["Homi J. Bhabha", "Satyendra Nath Bose", "C. V. Raman", "Meghnad Saha"],
+    "correct_index": 2,
+    "explanation": "Sir Chandrasekhara Venkata Raman discovered the Raman Effect in 1928 and received the 1930 Nobel Prize in Physics.",
+    "source": {"label": "Nobel Prize Archives", "reference": "C. V. Raman — Nobel Prize in Physics 1930"}
+  },
+  {
+    "id": "in-07",
+    "topic_id": "india",
+    "prompt": "Which mountain range runs roughly parallel to India's western coast from Gujarat to Tamil Nadu?",
+    "options": ["Aravalli Range", "Western Ghats", "Vindhya Range", "Satpura Range"],
+    "correct_index": 1,
+    "explanation": "The Western Ghats (Sahyadri) form an escarpment along India's western coast and are a UNESCO biodiversity hotspot.",
+    "source": {"label": "UNESCO / NCERT Geography", "reference": "Western Ghats"}
+  },
+  {
+    "id": "in-08",
+    "topic_id": "india",
+    "prompt": "Which classical dance form originated in the temples of Tamil Nadu?",
+    "options": ["Kathak", "Bharatanatyam", "Odissi", "Manipuri"],
+    "correct_index": 1,
+    "explanation": "Bharatanatyam developed in Tamil Nadu and is rooted in the Natya Shastra and Carnatic musical tradition.",
+    "source": {"label": "Sangeet Natak Akademi", "reference": "Classical Dances of India — Bharatanatyam"}
+  },
+  {
+    "id": "in-09",
+    "topic_id": "india",
+    "prompt": "Which spacecraft was India's first mission to enter Martian orbit in September 2014?",
+    "options": ["Chandrayaan-1", "Mangalyaan", "Astrosat", "Aditya-L1"],
+    "correct_index": 1,
+    "explanation": "ISRO's Mars Orbiter Mission (Mangalyaan) launched in November 2013 and entered Mars orbit on September 24, 2014.",
+    "source": {"label": "ISRO Official Mission Archive", "reference": "Mars Orbiter Mission (Mangalyaan)"}
+  },
+  {
+    "id": "in-10",
+    "topic_id": "india",
+    "prompt": "Which Mauryan emperor erected rock and pillar edicts promoting dhamma across the subcontinent?",
+    "options": ["Chandragupta Maurya", "Bindusara", "Ashoka", "Samudragupta"],
+    "correct_index": 2,
+    "explanation": "Emperor Ashoka (r. c. 268–232 BCE) inscribed edicts on pillars and rocks in Prakrit, Greek, and Aramaic.",
+    "source": {"label": "NCERT Class VI History / Britannica", "reference": "Edicts of Ashoka"}
+  },
+  {
+    "id": "in-11",
+    "topic_id": "india",
+    "prompt": "Which brackish-water coastal lagoon in Odisha is the largest coastal lagoon in India?",
+    "options": ["Pulicat Lake", "Chilika Lake", "Vembanad Lake", "Loktak Lake"],
+    "correct_index": 1,
+    "explanation": "Chilika Lake in Odisha is Asia's largest brackish-water lagoon and a designated Ramsar Wetland.",
+    "source": {"label": "Ramsar Sites Information Service", "reference": "Chilika Lake, Odisha"}
+  },
+  {
+    "id": "in-12",
+    "topic_id": "india",
+    "prompt": "Who founded the Visva-Bharati institution at Santiniketan and wrote the lyrics of India's national anthem?",
+    "options": ["Bankim Chandra Chatterjee", "Rabindranath Tagore", "Sri Aurobindo", "Subramania Bharati"],
+    "correct_index": 1,
+    "explanation": "Nobel laureate Rabindranath Tagore established Santiniketan and composed Jana Gana Mana.",
+    "source": {"label": "Know India / Nobel Archives", "reference": "Rabindranath Tagore — Santiniketan and National Anthem"}
+  },
+  {
+    "id": "in-13",
+    "topic_id": "india",
+    "prompt": "Which Tropic passes almost halfway across India through eight states from Gujarat to Mizoram?",
+    "options": ["Equator", "Tropic of Cancer", "Tropic of Capricorn", "Arctic Circle"],
+    "correct_index": 1,
+    "explanation": "The Tropic of Cancer (23°30'N) passes through Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura, and Mizoram.",
+    "source": {"label": "NCERT Class IX Geography", "reference": "India — Size and Location"}
+  },
+  {
+    "id": "in-14",
+    "topic_id": "india",
+    "prompt": "In which city did the historic Dandi Salt March led by Mahatma Gandhi conclude in April 1930?",
+    "options": ["Porbandar", "Sabarmati", "Dandi", "Surat"],
+    "correct_index": 2,
+    "explanation": "Mahatma Gandhi marched from Sabarmati Ashram to the coastal village of Dandi in Gujarat, breaking the salt law on April 6, 1930.",
+    "source": {"label": "NCERT Class XII History", "reference": "Mahatma Gandhi and the Nationalist Movement — Salt March"}
+  },
+  {
+    "id": "in-15",
+    "topic_id": "india",
+    "prompt": "Which state in northeastern India is home to the world's largest river island, Majuli, on the Brahmaputra?",
+    "options": ["Assam", "Meghalaya", "Sikkim", "Arunachal Pradesh"],
+    "correct_index": 0,
+    "explanation": "Majuli lies in the Brahmaputra River in Assam and became India's first island district in 2016.",
+    "source": {"label": "Government of Assam / Britannica", "reference": "Majuli River Island, Assam"}
+  },
+  {
+    "id": "in-16",
+    "topic_id": "india",
+    "prompt": "Which mathematician from Erode made groundbreaking contributions to infinite series, partitions, and number theory?",
+    "options": ["Srinivasa Ramanujan", "Harish-Chandra", "P. C. Mahalanobis", "C. R. Rao"],
+    "correct_index": 0,
+    "explanation": "Srinivasa Ramanujan (1887–1920) produced nearly 3,900 mathematical results and collaborated with G. H. Hardy at Cambridge.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Srinivasa Ramanujan"}
+  },
+  {
+    "id": "in-17",
+    "topic_id": "india",
+    "prompt": "Which monument in Delhi was built in the 12th–13th century as a 72.5-meter fluted sandstone victory tower?",
+    "options": ["Humayun's Tomb", "Qutb Minar", "Jantar Mantar", "Purana Qila"],
+    "correct_index": 1,
+    "explanation": "Begun by Qutb al-Din Aibak and completed under Iltutmish, the Qutb Minar stands in Mehrauli, New Delhi.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "Qutb Minar and its Monuments, Delhi"}
+  },
+  {
+    "id": "in-18",
+    "topic_id": "india",
+    "prompt": "Which astronomical observatory complex built by Maharaja Jai Singh II is preserved as a UNESCO site in Jaipur?",
+    "options": ["Hawa Mahal", "Jantar Mantar", "Amber Fort", "Chittorgarh"],
+    "correct_index": 1,
+    "explanation": "The Jantar Mantar in Jaipur, completed in 1734, contains monumental masonry astronomical instruments including the Samrat Yantra.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "The Jantar Mantar, Jaipur"}
+  },
+  {
+    "id": "in-19",
+    "topic_id": "india",
+    "prompt": "Which strait separates southeastern India from northern Sri Lanka?",
+    "options": ["Ten Degree Channel", "Palk Strait", "Strait of Hormuz", "Eight Degree Channel"],
+    "correct_index": 1,
+    "explanation": "The Palk Strait connects the Bay of Bengal in the northeast with the Palk Bay and Gulf of Mannar in the southwest.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Palk Strait"}
+  },
+  {
+    "id": "in-20",
+    "topic_id": "india",
+    "prompt": "Which Chola king constructed the granite Brihadishvara Temple at Thanjavur around 1010 CE?",
+    "options": ["Rajaraja Chola I", "Rajendra Chola I", "Karikala Chola", "Kulothunga Chola I"],
+    "correct_index": 0,
+    "explanation": "Rajaraja Chola I commissioned the Brihadishvara Temple (Peruvudaiyar Kovil) at Thanjavur, a pinnacle of Chola architecture.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "Great Living Chola Temples"}
+  },
+  {
+    "id": "jp-01",
+    "topic_id": "japan",
+    "prompt": "Which of Japan's four main islands is the largest by both area and population?",
+    "options": ["Hokkaido", "Honshu", "Kyushu", "Shikoku"],
+    "correct_index": 1,
+    "explanation": "Honshu contains Tokyo, Osaka, Kyoto, and Mount Fuji, accounting for roughly 60% of Japan's land area.",
+    "source": {"label": "Statistics Bureau of Japan / Britannica", "reference": "Main Islands of Japan (Honshu)"}
+  },
+  {
+    "id": "jp-02",
+    "topic_id": "japan",
+    "prompt": "Which 11th-century work by Murasaki Shikibu is widely recognized as the world's first full-length novel?",
+    "options": ["The Pillow Book", "The Tale of Genji", "Essays in Idleness", "Kojiki"],
+    "correct_index": 1,
+    "explanation": "Written in Heian-period Kyoto around 1000–1012 CE, The Tale of Genji chronicles court life through Prince Genji.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "The Tale of Genji by Murasaki Shikibu"}
+  },
+  {
+    "id": "jp-03",
+    "topic_id": "japan",
+    "prompt": "Which city served as Japan's imperial capital for over a thousand years before 1868 under the name Heian-kyo?",
+    "options": ["Nara", "Kamakura", "Kyoto", "Osaka"],
+    "correct_index": 2,
+    "explanation": "Founded as Heian-kyo in 794 CE, Kyoto remained the imperial capital until the court moved to Tokyo in 1868.",
+    "source": {"label": "UNESCO / Britannica", "reference": "Historic Monuments of Ancient Kyoto"}
+  },
+  {
+    "id": "jp-04",
+    "topic_id": "japan",
+    "prompt": "What was the name of the 1868 political transformation that ended Tokugawa shogunate rule and modernized Japan?",
+    "options": ["Taika Reforms", "Meiji Restoration", "Onin War", "Sengoku Period"],
+    "correct_index": 1,
+    "explanation": "The Meiji Restoration of 1868 restored imperial rule and launched rapid industrial, legal, and educational modernization.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Meiji Restoration (1868)"}
+  },
+  {
+    "id": "jp-05",
+    "topic_id": "japan",
+    "prompt": "Which iconic stratovolcano stands 3,776 meters tall southwest of Tokyo?",
+    "options": ["Mount Aso", "Mount Fuji", "Mount Kita", "Mount Ontake"],
+    "correct_index": 1,
+    "explanation": "Mount Fuji is Japan's highest mountain at 3,776 meters and was inscribed as a UNESCO Cultural Heritage site in 2013.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "Fujisan, sacred place and source of artistic inspiration"}
+  },
+  {
+    "id": "jp-06",
+    "topic_id": "japan",
+    "prompt": "Which 1964 high-speed railway line linked Tokyo and Shin-Osaka ahead of the Tokyo Olympics?",
+    "options": ["Yamanote Line", "Tokaido Shinkansen", "Tohoku Main Line", "Chuo Line"],
+    "correct_index": 1,
+    "explanation": "Opened on October 1, 1964, the Tokaido Shinkansen was the world's first dedicated high-speed passenger railway.",
+    "source": {"label": "Central Japan Railway / Britannica", "reference": "Tokaido Shinkansen (1964)"}
+  },
+  {
+    "id": "jp-07",
+    "topic_id": "japan",
+    "prompt": "In traditional Japanese haiku poetry, what is the standard syllable (mora) pattern across three lines?",
+    "options": ["5-7-5", "7-5-7", "5-5-7", "4-6-4"],
+    "correct_index": 0,
+    "explanation": "Classical haiku consists of 17 phonetic units (on) arranged in three phrases of 5, 7, and 5.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Haiku — Japanese poetic form"}
+  },
+  {
+    "id": "jp-08",
+    "topic_id": "japan",
+    "prompt": "Which writing script in Japanese is primarily used for loanwords, foreign names, and emphasis?",
+    "options": ["Hiragana", "Katakana", "Kanji", "Romaji"],
+    "correct_index": 1,
+    "explanation": "While hiragana handles native grammatical endings and kanji carries semantic roots, katakana represents foreign loanwords.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Japanese writing system — Katakana"}
+  },
+  {
+    "id": "jp-09",
+    "topic_id": "japan",
+    "prompt": "Which ukiyo-e artist created the woodblock print series Thirty-Six Views of Mount Fuji, including The Great Wave?",
+    "options": ["Utagawa Hiroshige", "Katsushika Hokusai", "Kitagawa Utamaro", "Toshusai Sharaku"],
+    "correct_index": 1,
+    "explanation": "Katsushika Hokusai published Thirty-Six Views of Mount Fuji around 1830–1832 during the late Edo period.",
+    "source": {"label": "Metropolitan Museum of Art / Britannica", "reference": "Katsushika Hokusai — The Great Wave off Kanagawa"}
+  },
+  {
+    "id": "jp-10",
+    "topic_id": "japan",
+    "prompt": "What is the traditional Japanese art of repairing broken pottery with lacquer dusted in gold?",
+    "options": ["Origami", "Ikebana", "Kintsugi", "Bonsai"],
+    "correct_index": 2,
+    "explanation": "Kintsugi ('golden joinery') repairs ceramics with urushi lacquer and gold powder, highlighting breakage as part of history.",
+    "source": {"label": "Smithsonian / Britannica", "reference": "Kintsugi ceramic repair"}
+  },
+  {
+    "id": "jp-11",
+    "topic_id": "japan",
+    "prompt": "Which white-plastered feudal castle in Hyogo Prefecture is known as the White Heron Castle?",
+    "options": ["Matsumoto Castle", "Osaka Castle", "Himeji Castle", "Kumamoto Castle"],
+    "correct_index": 2,
+    "explanation": "Himeji Castle is Japan's best-preserved 17th-century wooden castle complex and a UNESCO World Heritage site.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "Himeji-jo (Himeji Castle)"}
+  },
+  {
+    "id": "jp-12",
+    "topic_id": "japan",
+    "prompt": "Which strait separates Honshu from Hokkaido and is crossed beneath the seabed by the Seikan Tunnel?",
+    "options": ["Tsushima Strait", "Tsugaru Strait", "Kanmon Strait", "Bungo Channel"],
+    "correct_index": 1,
+    "explanation": "The Seikan Tunnel runs beneath the Tsugaru Strait, linking Aomori Prefecture on Honshu with Hokkaido.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Seikan Tunnel and Tsugaru Strait"}
+  },
+  {
+    "id": "jp-13",
+    "topic_id": "japan",
+    "prompt": "Who founded the Tokugawa shogunate in 1603 after the Battle of Sekigahara?",
+    "options": ["Oda Nobunaga", "Toyotomi Hideyoshi", "Tokugawa Ieyasu", "Minamoto Yoritomo"],
+    "correct_index": 2,
+    "explanation": "Tokugawa Ieyasu established the Edo shogunate in 1603, inaugurating over 260 years of Edo-period peace.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Tokugawa Ieyasu and Edo Period"}
+  },
+  {
+    "id": "jp-14",
+    "topic_id": "japan",
+    "prompt": "Which Japanese theater art combines stylized drama, elaborate makeup, and live shamisen music since the early 1600s?",
+    "options": ["Kabuki", "Bunraku", "Kyogen", "Gagaku"],
+    "correct_index": 0,
+    "explanation": "Kabuki began in Kyoto in the early 17th century and is renowned for kumadori makeup, mie poses, and revolving stages.",
+    "source": {"label": "UNESCO Intangible Heritage", "reference": "Kabuki theatre"}
+  },
+  {
+    "id": "jp-15",
+    "topic_id": "japan",
+    "prompt": "Which ancient freshwater lake northeast of Kyoto is the largest lake in Japan?",
+    "options": ["Lake Ashi", "Lake Biwa", "Lake Towada", "Lake Suwa"],
+    "correct_index": 1,
+    "explanation": "Lake Biwa in Shiga Prefecture covers roughly 670 square kilometers and supplies water to the Kyoto-Osaka region.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Lake Biwa, Shiga Prefecture"}
+  },
+  {
+    "id": "jp-16",
+    "topic_id": "japan",
+    "prompt": "Which 1954 Akira Kurosawa film follows villagers hiring masterless warriors to defend their harvest?",
+    "options": ["Rashomon", "Seven Samurai", "Ikiru", "Ran"],
+    "correct_index": 1,
+    "explanation": "Akira Kurosawa's Seven Samurai (Shichinin no Samurai, 1954) became a landmark of world cinema.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Seven Samurai (1954) — Akira Kurosawa"}
+  },
+  {
+    "id": "jp-17",
+    "topic_id": "japan",
+    "prompt": "Which Japanese spacecraft returned the first asteroid surface samples from Itokawa in 2010?",
+    "options": ["Hayabusa", "Kaguya", "Akatsuki", "SLIM"],
+    "correct_index": 0,
+    "explanation": "JAXA's Hayabusa probe visited near-Earth asteroid 25143 Itokawa and returned sample grains to Earth in June 2010.",
+    "source": {"label": "JAXA / NASA", "reference": "Hayabusa Asteroid Sample Return Mission"}
+  },
+  {
+    "id": "jp-18",
+    "topic_id": "japan",
+    "prompt": "What was the historic port city of Nagasaki uniquely permitted to host during Japan's Edo-period maritime restrictions?",
+    "options": ["Dejima trading post", "Imperial Mint", "Shogunate Admiralty", "Capital Mint"],
+    "correct_index": 0,
+    "explanation": "The artificial island of Dejima in Nagasaki Bay served as the designated trading post for Dutch and Chinese merchants.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Dejima (Nagasaki)"}
+  },
+  {
+    "id": "jp-19",
+    "topic_id": "japan",
+    "prompt": "What is the traditional Japanese tea ceremony, centered on preparing and serving matcha, called in Japanese?",
+    "options": ["Chanoyu", "Shodo", "Kendo", "Sumo"],
+    "correct_index": 0,
+    "explanation": "Chanoyu ('hot water for tea', also chado) ritualizes the preparation of powdered green tea (matcha) with mindfulness and hospitality.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Tea ceremony (Chanoyu)"}
+  },
+  {
+    "id": "jp-20",
+    "topic_id": "japan",
+    "prompt": "Which northernmost main island of Japan is famous for Sapporo and heavy winter snowfall?",
+    "options": ["Honshu", "Kyushu", "Shikoku", "Hokkaido"],
+    "correct_index": 3,
+    "explanation": "Hokkaido is Japan's second-largest and northernmost main island, with Sapporo as its largest city.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Hokkaido, Japan"}
+  },
+  {
+    "id": "ru-01",
+    "topic_id": "russia",
+    "prompt": "Which mountain range forms the traditional physiographic boundary between European Russia and Siberia?",
+    "options": ["Caucasus Mountains", "Ural Mountains", "Altai Mountains", "Carpathian Mountains"],
+    "correct_index": 1,
+    "explanation": "The Ural Mountains run roughly north-to-south for about 2,500 km, separating Europe and Asia across Russia.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Ural Mountains"}
+  },
+  {
+    "id": "ru-02",
+    "topic_id": "russia",
+    "prompt": "Which Siberian lake holds the greatest volume of liquid freshwater of any lake on Earth?",
+    "options": ["Lake Ladoga", "Lake Onega", "Lake Baikal", "Caspian Sea"],
+    "correct_index": 2,
+    "explanation": "Lake Baikal in southern Siberia reaches 1,642 meters deep and holds roughly 20% of the world's unfrozen surface freshwater.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "Lake Baikal"}
+  },
+  {
+    "id": "ru-03",
+    "topic_id": "russia",
+    "prompt": "Which Russian chemist published the periodic table of elements in 1869, leaving gaps for undiscovered elements?",
+    "options": ["Mikhail Lomonosov", "Dmitri Mendeleev", "Nikolai Lobachevsky", "Alexander Butlerov"],
+    "correct_index": 1,
+    "explanation": "Dmitri Mendeleev arranged elements by atomic weight and periodic properties in 1869, accurately predicting gallium, scandium, and germanium.",
+    "source": {"label": "Royal Society of Chemistry / Britannica", "reference": "Dmitri Mendeleev — Periodic Table (1869)"}
+  },
+  {
+    "id": "ru-04",
+    "topic_id": "russia",
+    "prompt": "Who became the first human to orbit Earth aboard Vostok 1 on April 12, 1961?",
+    "options": ["Alexei Leonov", "Yuri Gagarin", "Valentina Tereshkova", "Gherman Titov"],
+    "correct_index": 1,
+    "explanation": "Soviet cosmonaut Yuri Gagarin completed one 108-minute orbit of Earth in Vostok 1 on April 12, 1961.",
+    "source": {"label": "NASA History / FAI", "reference": "Vostok 1 — Yuri Gagarin (1961)"}
+  },
+  {
+    "id": "ru-05",
+    "topic_id": "russia",
+    "prompt": "Which city on the Neva River served as the imperial capital of Russia from 1712 to 1918?",
+    "options": ["Moscow", "Kazan", "Saint Petersburg", "Novgorod"],
+    "correct_index": 2,
+    "explanation": "Founded by Peter the Great in 1703, Saint Petersburg became Russia's imperial capital in 1712 until Moscow resumed the role in 1918.",
+    "source": {"label": "UNESCO / Britannica", "reference": "Historic Centre of Saint Petersburg"}
+  },
+  {
+    "id": "ru-06",
+    "topic_id": "russia",
+    "prompt": "Which 9,289-kilometer railway links Moscow with the Pacific port city of Vladivostok?",
+    "options": ["Baikal-Amur Mainline", "Trans-Siberian Railway", "Turkestan-Siberia Railway", "October Railway"],
+    "correct_index": 1,
+    "explanation": "Constructed between 1891 and 1916, the Trans-Siberian Railway is the longest continuous railway line in the world.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Trans-Siberian Railroad"}
+  },
+  {
+    "id": "ru-07",
+    "topic_id": "russia",
+    "prompt": "Which Russian author wrote the novels War and Peace and Anna Karenina?",
+    "options": ["Fyodor Dostoevsky", "Leo Tolstoy", "Anton Chekhov", "Ivan Turgenev"],
+    "correct_index": 1,
+    "explanation": "Leo Tolstoy published War and Peace in full in 1869 and Anna Karenina in 1878.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Leo Tolstoy"}
+  },
+  {
+    "id": "ru-08",
+    "topic_id": "russia",
+    "prompt": "Which river flows through central European Russia into the Caspian Sea and is Europe's longest river?",
+    "options": ["Don", "Volga", "Ob", "Yenisei"],
+    "correct_index": 1,
+    "explanation": "The Volga runs about 3,530 km from the Valdai Hills to the Caspian Sea, draining much of western Russia.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Volga River"}
+  },
+  {
+    "id": "ru-09",
+    "topic_id": "russia",
+    "prompt": "Which colorful onion-domed cathedral stands at the southern end of Moscow's Red Square?",
+    "options": ["Saint Isaac's Cathedral", "Saint Basil's Cathedral", "Kazan Cathedral", "Savior on the Spilled Blood"],
+    "correct_index": 1,
+    "explanation": "Commissioned by Ivan IV and built in 1555–1561, Saint Basil's Cathedral (Cathedral of the Intercession) anchors Red Square.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "Kremlin and Red Square, Moscow"}
+  },
+  {
+    "id": "ru-10",
+    "topic_id": "russia",
+    "prompt": "Which Russian composer wrote the ballets Swan Lake, The Sleeping Beauty, and The Nutcracker?",
+    "options": ["Sergei Rachmaninoff", "Igor Stravinsky", "Pyotr Ilyich Tchaikovsky", "Modest Mussorgsky"],
+    "correct_index": 2,
+    "explanation": "Pyotr Ilyich Tchaikovsky composed all three classic ballets between 1875 and 1892.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Pyotr Ilyich Tchaikovsky"}
+  },
+  {
+    "id": "ru-11",
+    "topic_id": "russia",
+    "prompt": "Which artificial satellite launched by the Soviet Union in October 1957 inaugurated the Space Age?",
+    "options": ["Luna 1", "Sputnik 1", "Venera 1", "Soyuz 1"],
+    "correct_index": 1,
+    "explanation": "Sputnik 1 was launched on October 4, 1957, becoming the first artificial Earth satellite.",
+    "source": {"label": "NASA History", "reference": "Sputnik and the Dawn of the Space Age (1957)"}
+  },
+  {
+    "id": "ru-12",
+    "topic_id": "russia",
+    "prompt": "Which major art museum in Saint Petersburg was founded in 1764 by Empress Catherine the Great?",
+    "options": ["Tretyakov Gallery", "State Hermitage Museum", "Pushkin Museum", "Russian Museum"],
+    "correct_index": 1,
+    "explanation": "The State Hermitage Museum occupies the Winter Palace complex and began with Catherine the Great's 1764 painting acquisition.",
+    "source": {"label": "State Hermitage Museum / Britannica", "reference": "Hermitage Museum history (1764)"}
+  },
+  {
+    "id": "ru-13",
+    "topic_id": "russia",
+    "prompt": "In 1861, which Russian emperor issued the manifesto abolishing serfdom across the empire?",
+    "options": ["Nicholas I", "Alexander II", "Alexander III", "Nicholas II"],
+    "correct_index": 1,
+    "explanation": "Tsar Alexander II issued the Emancipation Manifesto on March 3, 1861, freeing over 20 million serfs.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Emancipation Manifesto of 1861 (Alexander II)"}
+  },
+  {
+    "id": "ru-14",
+    "topic_id": "russia",
+    "prompt": "Which alphabet, named after a 9th-century Byzantine missionary, is used to write Russian?",
+    "options": ["Glagolitic", "Cyrillic", "Georgian", "Armenian"],
+    "correct_index": 1,
+    "explanation": "The Cyrillic script developed in the First Bulgarian Empire and became the standard writing system for Russian.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Cyrillic alphabet"}
+  },
+  {
+    "id": "ru-15",
+    "topic_id": "russia",
+    "prompt": "Which peninsula in Russia's Far East lies between the Sea of Okhotsk and the Pacific Ocean, noted for active volcanoes?",
+    "options": ["Kola Peninsula", "Kamchatka Peninsula", "Yamal Peninsula", "Taimyr Peninsula"],
+    "correct_index": 1,
+    "explanation": "The Volcanoes of Kamchatka form a UNESCO World Heritage site along the Pacific Ring of Fire.",
+    "source": {"label": "UNESCO World Heritage Centre", "reference": "Volcanoes of Kamchatka"}
+  },
+  {
+    "id": "ru-16",
+    "topic_id": "russia",
+    "prompt": "Which Russian physiologist won the 1904 Nobel Prize in Physiology or Medicine for work on digestion and conditioning?",
+    "options": ["Ivan Pavlov", "Ilya Mechnikov", "Nikolai Pirogov", "Vladimir Vernadsky"],
+    "correct_index": 0,
+    "explanation": "Ivan Pavlov demonstrated conditioned reflexes through his famous experiments on salivary responses in dogs.",
+    "source": {"label": "Nobel Prize Archives", "reference": "Ivan Pavlov — Nobel Prize 1904"}
+  },
+  {
+    "id": "ru-17",
+    "topic_id": "russia",
+    "prompt": "Which World War II battle along the Volga River in 1942–1943 marked a decisive turning point on the Eastern Front?",
+    "options": ["Battle of Kursk", "Battle of Stalingrad", "Battle of Moscow", "Siege of Sevastopol"],
+    "correct_index": 1,
+    "explanation": "Soviet forces encircled and defeated the German Sixth Army at Stalingrad (now Volgograd) in February 1943.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Battle of Stalingrad (1942–1943)"}
+  },
+  {
+    "id": "ru-18",
+    "topic_id": "russia",
+    "prompt": "Who became the first woman to fly in space aboard Vostok 6 in June 1963?",
+    "options": ["Svetlana Savitskaya", "Valentina Tereshkova", "Yelena Kondakova", "Anna Kikina"],
+    "correct_index": 1,
+    "explanation": "Valentina Tereshkova orbited Earth 48 times over nearly three days aboard Vostok 6 in June 1963.",
+    "source": {"label": "ESA / Britannica", "reference": "Valentina Tereshkova — Vostok 6 (1963)"}
+  },
+  {
+    "id": "ru-19",
+    "topic_id": "russia",
+    "prompt": "Which 19th-century Russian poet wrote Eugene Onegin and is considered a founder of modern Russian literature?",
+    "options": ["Mikhail Lermontov", "Alexander Pushkin", "Nikolai Gogol", "Boris Pasternak"],
+    "correct_index": 1,
+    "explanation": "Alexander Pushkin (1799–1837) shaped modern literary Russian through works such as Eugene Onegin and Ruslan and Ludmila.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Alexander Pushkin"}
+  },
+  {
+    "id": "ru-20",
+    "topic_id": "russia",
+    "prompt": "Which dormant twin-peaked volcano in the Caucasus Mountains is the highest peak in Russia and Europe?",
+    "options": ["Mount Kazbek", "Mount Elbrus", "Mount Belukha", "Mount Narodnaya"],
+    "correct_index": 1,
+    "explanation": "Mount Elbrus in the western Caucasus reaches 5,642 meters above sea level, exceeding any peak in the Alps.",
+    "source": {"label": "Encyclopaedia Britannica", "reference": "Mount Elbrus (5,642 m)"}
+  }
+]

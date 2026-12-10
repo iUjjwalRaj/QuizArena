@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>QuizArena — Topic Trivia Duels</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/motion.css">
+</head>
+<body class="mode-browse">
+  <a class="skip-link" href="#main-view">Skip to main content</a>
+
+  <div id="app-shell" class="app-shell">
+    <header id="top-nav" class="top-nav" hidden></header>
+    <main id="main-view" class="main-view" tabindex="-1"></main>
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Primary navigation" hidden></nav>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

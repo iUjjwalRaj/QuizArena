@@ -1,0 +1,107 @@
+/* Classic QuizUp-inspired purposeful motion & reduced-motion overrides */
+
+@keyframes qu-stage-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes qu-question-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes qu-portrait-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes qu-pulse {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.view-enter {
+  animation: qu-stage-enter var(--dur-view) var(--ease-out) both;
+}
+
+.question-enter {
+  animation: qu-question-in 190ms var(--ease-out) both;
+}
+
+.portrait-pop {
+  animation: qu-portrait-pop 260ms var(--ease-out) both;
+}
+
+.pulse-ring {
+  animation: qu-pulse 1.6s ease-in-out infinite;
+}
+
+.duel-edge-fill {
+  transition: height var(--dur-score) var(--ease-out);
+}
+
+.qu-btn,
+.duel-answer-btn,
+.topic-tile-btn,
+.avatar-choice {
+  transition:
+    transform var(--dur-press) ease-out,
+    background-color var(--dur-reveal) ease-out,
+    border-color var(--dur-reveal) ease-out,
+    color var(--dur-reveal) ease-out,
+    opacity 120ms ease-out;
+}
+
+.qu-btn:active:not(:disabled),
+.duel-answer-btn:active:not(:disabled),
+.topic-tile-btn:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter,
+  .question-enter,
+  .portrait-pop,
+  .pulse-ring {
+    animation: none !important;
+  }
+
+  .qu-btn,
+  .duel-answer-btn,
+  .topic-tile-btn,
+  .avatar-choice,
+  .duel-edge-fill,
+  .progress-bar-fill {
+    transition: none !important;
+  }
+
+  .qu-btn:active:not(:disabled),
+  .duel-answer-btn:active:not(:disabled),
+  .topic-tile-btn:active {
+    transform: none !important;
+  }
+}
