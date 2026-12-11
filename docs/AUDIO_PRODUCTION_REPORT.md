@@ -1,6 +1,6 @@
 # QuizArena Original Audio Production Report
 
-This report documents the inspection, extraction, editing, mastering, loudness targets, and unresolved gaps for QuizArena's AI-generated audio pack produced from `./QuizArena-Audio-Masters/` using [`scripts/process_audio_masters.py`](../scripts/process_audio_masters.py).
+This report documents the inspection, extraction, mastering, local synthesis, loudness targets, and verification for QuizArena's **12/12** production audio pack (`frontend/assets/audio/`), built from `./QuizArena-Audio-Masters/` using [`scripts/process_audio_masters.py`](../scripts/process_audio_masters.py) (10 cues) and synthesized via [`scripts/synthesize_remaining_sfx.py`](../scripts/synthesize_remaining_sfx.py) (2 cues: `sfx_wrong`, `sfx_time_up`).
 
 ---
 
@@ -31,13 +31,13 @@ All 10 usable masters were exported in dual compressed formats (`libopus` `.ogg`
 
 ---
 
-## 3. Unresolved / Missing Audio Assets (Honest Reporting)
+## 3. Synthesized Remaining Cues (`scripts/synthesize_remaining_sfx.py`)
 
-1. **`Incorrect Answer` (`sfx_wrong`) — `status: "missing"`**
-   - Only 11 `.wav` files exist in `QuizArena-Audio-Masters/`; no `Incorrect Answer` master recording was supplied.
-   - No substitute sound was invented. `manifest.json` keeps `sfx_wrong` marked `"status": "missing"`, and no HTTP request is made for it until an asset is provided.
+Because no `Incorrect Answer` master WAV was provided and `QuizArena - Time Expired.wav` contained only a continuous groove loop (`62.34s`), both remaining SFX cues were synthesized directly at `48000 Hz` stereo using modal/mallet synthesis, per-partial damping, subtle room early reflections, soft low-pass smoothing (avoiding raw harsh sine/square tones), and `ebur128` loudness calibration (`-14.8 LUFS`):
 
-2. **`Time Expired` (`sfx_time_up`) — `status: "unusable_master"`**
-   - `QuizArena - Time Expired.wav` (`62.34s`, `-0.06 dBFS` peak) was inspected via 25ms onset envelopes and auditioned directly across `0–8s`, `16–32s`, `32–45s`, and `45–62s`.
-   - The entire recording consists of a continuous playful finger-snap / bass / slide-whistle beat loop without an isolated buzzer or timeout cue anywhere inside it.
-   - Per project rules, no arbitrary beat fragment was extracted. `manifest.json` marks `sfx_time_up` as `"status": "unusable_master"` until an isolated timeout effect is supplied.
+| Cue ID | Output Files | Design & Synthesis Notes | Duration (OGG / MP3) | Ch | Measured Loudness | True Peak |
+|---|---|---|---:|---:|---:|---:|
+| `sfx_wrong` | `incorrect-answer.{ogg,mp3}` | Warm descending two-note electronic mallet drop (`F4 -> C4` with gentle `-1.25` semitone settle droop), filtered woody attack knock, low-passed `<= 2600 Hz` + early reflections | `0.707s` / `0.700s` | 2 | `-14.8 LUFS` | `-4.7 dBTP` |
+| `sfx_time_up` | `time-expired.{ogg,mp3}` | Clean urgent two-pulse electronic chime (`C5 -> Bb4`) resolving into a downward glide (`A4 -> D4`), low-passed `<= 2650 Hz` + early reflections | `0.867s` / `0.860s` | 2 | `-14.8 LUFS` | `-4.2 dBTP` |
+
+Both synthesized cues were directly auditioned against `correct-answer.mp3` and `defeat.mp3` during production and verified via Playwright browser playback on real wrong-answer reveals and 15-second round expiry. (`QuizArena - Time Expired.wav` remains preserved untouched inside `./QuizArena-Audio-Masters/`, outside Git and Cloudflare assets.)

@@ -1,6 +1,6 @@
 {
   "version": "quizarena-original-1.0",
-  "source": "Original QuizArena AI-generated audio masters processed via scripts/process_audio_masters.py",
+  "source": "Original QuizArena pack: 10 AI-generated masters via scripts/process_audio_masters.py plus 2 synthesized SFX cues via scripts/synthesize_remaining_sfx.py",
   "cues": [
     {
       "id": "music_menu",
@@ -125,13 +125,13 @@
       "path": "/assets/audio/incorrect-answer.ogg",
       "fallback_path": "/assets/audio/incorrect-answer.mp3",
       "event": "Server reveals player answered incorrectly",
-      "duration_sec": null,
+      "duration_sec": 0.707,
       "gain": 0.9,
       "loop": false,
       "fade_in_ms": 0,
       "fade_out_ms": 0,
-      "status": "missing",
-      "notes": "Master recording was not provided in QuizArena-Audio-Masters/."
+      "status": "ready",
+      "notes": "Original synthesized descending two-note electronic SFX via scripts/synthesize_remaining_sfx.py."
     },
     {
       "id": "sfx_time_up",
@@ -139,13 +139,13 @@
       "path": "/assets/audio/time-expired.ogg",
       "fallback_path": "/assets/audio/time-expired.mp3",
       "event": "Server reveals round deadline expired with no player answer",
-      "duration_sec": null,
+      "duration_sec": 0.867,
       "gain": 0.85,
       "loop": false,
       "fade_in_ms": 0,
       "fade_out_ms": 0,
-      "status": "unusable_master",
-      "notes": "Master WAV is a full groove loop with no isolated timeout effect."
+      "status": "ready",
+      "notes": "Original synthesized downward-pitch electronic timeout SFX via scripts/synthesize_remaining_sfx.py."
     },
     {
       "id": "sfx_tier_promotion",

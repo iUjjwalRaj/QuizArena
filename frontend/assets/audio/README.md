@@ -2,10 +2,7 @@
 
 QuizArena's centralized audio system (`frontend/js/audio.js`) loads `manifest.json` (`version: quizarena-original-1.0`) and drives all music and sound-effect events without blocking gameplay or downloading audio files while muted.
 
-Ten of the twelve planned cues are built and marked `"status": "ready"` in dual browser-optimized formats (`.ogg` Opus primary + `.mp3` fallback for Safari/iOS). Two cues remain explicitly unresolved until clean isolated recordings are provided:
-
-- `sfx_wrong` (`incorrect-answer.ogg/.mp3`): **`missing`** (no master WAV file was supplied in `QuizArena-Audio-Masters/`).
-- `sfx_time_up` (`time-expired.ogg/.mp3`): **`unusable_master`** (the supplied `QuizArena - Time Expired.wav` is a continuous beat loop without an isolated timeout effect).
+All **12/12** planned cues are built and marked `"status": "ready"` in dual browser-optimized formats (`.ogg` Opus primary + `.mp3` fallback for Safari/iOS).
 
 ## Production Assets Ready (`frontend/assets/audio/`)
 
@@ -18,6 +15,8 @@ Ten of the twelve planned cues are built and marked `"status": "ready"` in dual 
 - `countdown.ogg` / `countdown.mp3` (`sfx_countdown_tick`, 0.14s)
 - `answer-select.ogg` / `answer-select.mp3` (`sfx_answer_select`, 0.151s)
 - `correct-answer.ogg` / `correct-answer.mp3` (`sfx_correct`, 3.19s)
+- `incorrect-answer.ogg` / `incorrect-answer.mp3` (`sfx_wrong`, 0.707s — synthesized)
+- `time-expired.ogg` / `time-expired.mp3` (`sfx_time_up`, 0.867s — synthesized)
 - `tier-promotion.ogg` / `tier-promotion.mp3` (`sfx_tier_promotion`, 4.137s)
 
-Generated reproducibly from `QuizArena-Audio-Masters/` via `scripts/process_audio_masters.py`; full mastering parameters and unresolved gaps are recorded in `docs/AUDIO_PRODUCTION_REPORT.md`.
+Generated reproducibly via `scripts/process_audio_masters.py` (10 AI masters) and `scripts/synthesize_remaining_sfx.py` (2 synthesized SFX); full mastering parameters and rights disclosure are recorded in `docs/AUDIO_PRODUCTION_REPORT.md`.

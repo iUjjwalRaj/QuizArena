@@ -77,16 +77,18 @@ def run_verification() -> dict:
         assert st_man == 200
         man = json.loads(body_man)
         ready_cues = [c for c in man["cues"] if c.get("status") == "ready"]
-        assert len(ready_cues) == 10, f"[{tag}] expected 10 ready cues, got {len(ready_cues)}"
-        # Verify both Opus .ogg and fallback .mp3 return 200 OK with proper MIME types
-        for sample_path, expected_mime in (
-            (ready_cues[0]["path"], "audio/ogg"),
-            (ready_cues[0]["fallback_path"], "audio/mpeg"),
-        ):
-            st_aud, hdrs_aud, _ = _http_get(f"{base}{sample_path}")
-            assert st_aud == 200, f"[{tag}] audio fetch failed: {sample_path} -> {st_aud}"
-            ctype = hdrs_aud.get("content-type", "").lower()
-            assert expected_mime in ctype or "audio/" in ctype, f"[{tag}] bad MIME for {sample_path}: {ctype}"
+        assert len(ready_cues) == 12, f"[{tag}] expected 12 ready cues, got {len(ready_cues)}"
+        cue_by_id = {c["id"]: c for c in ready_cues}
+        # Verify Opus .ogg and fallback .mp3 return 200 OK with proper MIME types including new SFX cues
+        for cid in ("music_menu", "sfx_wrong", "sfx_time_up"):
+            for sample_path, expected_mime in (
+                (cue_by_id[cid]["path"], "audio/ogg"),
+                (cue_by_id[cid]["fallback_path"], "audio/mpeg"),
+            ):
+                st_aud, hdrs_aud, _ = _http_get(f"{base}{sample_path}")
+                assert st_aud == 200, f"[{tag}] audio fetch failed: {sample_path} -> {st_aud}"
+                ctype = hdrs_aud.get("content-type", "").lower()
+                assert expected_mime in ctype or "audio/" in ctype, f"[{tag}] bad MIME for {sample_path}: {ctype}"
 
         # Check Set-Cookie security attributes directly via POST /api/session/setup? No — Playwright checks live UI setup!
     summary["checks"]["health_and_routes"] = "PASS"
@@ -152,13 +154,13 @@ def run_verification() -> dict:
         page_b.wait_for_selector("text=Pick a topic", timeout=15000)
         _assert_no_overflow(page_b, "explore-phone")
 
-        # Verify all 10 production audio cues decode cleanly on BOTH custom domains
+        # Verify all 12 production audio cues decode cleanly on BOTH custom domains
         page_a.wait_for_function(
-            "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+            "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 12",
             timeout=20000,
         )
         page_b.wait_for_function(
-            "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+            "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 12",
             timeout=20000,
         )
         assert page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics().activeLoop?.cueId") == "music_menu"
@@ -284,6 +286,13 @@ def run_verification() -> dict:
         scores_b = page_b.locator(".results-score-num").all_text_contents()
         assert sorted(scores_a) == sorted(scores_b), f"Score mismatch: {scores_a} vs {scores_b}"
         assert not leaked_fields, f"Early answer/score leak detected: {leaked_fields}"
+        wrong_triggers_a = page_a.evaluate(
+            "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.filter(e => e.cueId === 'sfx_wrong' && e.playedAudio === true).length"
+        )
+        wrong_triggers_b = page_b.evaluate(
+            "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.filter(e => e.cueId === 'sfx_wrong' && e.playedAudio === true).length"
+        )
+        assert wrong_triggers_a + wrong_triggers_b >= 1, "Expected live sfx_wrong trigger during 7-round match"
         summary["checks"]["full_duel_and_idempotency"] = {"status": "PASS", "scores": scores_a}
         print(f"[4/9] 7-round cross-domain duel completed with identical scores {scores_a}, zero leaks, and duplicate-retry idempotency.")
 
@@ -319,11 +328,11 @@ def run_verification() -> dict:
         page_a.wait_for_selector(".duel-question-prompt", timeout=15000)
         assert page_a.url.rstrip("/").split("/")[-1] == rematch_id
 
-        # Toggle mute in phone Browser B during duel & verify preference persists + honest audio asset state
+        # Toggle mute in phone Browser B during duel & verify preference persists + 12/12 loaded audio assets
         page_b.click("#duel-mute-btn")
         muted = page_b.evaluate("() => window.__quizArenaAudio.getPrefs().muted")
         diag_b = page_b.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
-        assert muted is True and diag_b["assetCounts"]["loaded"] == 10 and diag_b["assetCounts"]["unavailable"] == 2, diag_b
+        assert muted is True and diag_b["assetCounts"]["loaded"] == 12 and diag_b["assetCounts"]["unavailable"] == 0, diag_b
 
         # Leave rematch via confirmation modal -> FORFEIT / OPPONENT LEFT with 0 XP
         page_a.click("#duel-leave-btn")

@@ -3,7 +3,7 @@
 Exact 1:1 inventory derived from [`frontend/assets/audio/manifest.json`](file:///Users/ujjwalraj/Desktop/QuizArena/frontend/assets/audio/manifest.json) (`version: quizarena-original-1.0`) and documented in [`docs/AUDIO_PRODUCTION_REPORT.md`](file:///Users/ujjwalraj/Desktop/QuizArena/docs/AUDIO_PRODUCTION_REPORT.md).
 
 - **Supported browser decoding formats:** `.ogg` (`libopus` primary) and `.mp3` (`libmp3lame` Safari/iOS fallback), decoded via `AudioContext.decodeAudioData()`.
-- **Summary:** **10 cues** are mastered and **`ready`**; **`sfx_wrong` is `missing`** and **`sfx_time_up` is `unusable_master`** (no placeholder tones are substituted).
+- **Summary:** **12/12 cues** are **`ready`** (10 mastered from `./QuizArena-Audio-Masters/` via `scripts/process_audio_masters.py` + 2 synthesized original SFX via `scripts/synthesize_remaining_sfx.py`).
 
 | Cue Name (`id`) | Assets (`frontend/assets/audio/...`) | Duration | Triggering Game Event | Behaviour & Gains | Source Master | Current Status |
 |---|---|---:|---|---|---|---|
@@ -16,6 +16,6 @@ Exact 1:1 inventory derived from [`frontend/assets/audio/manifest.json`](file://
 | `sfx_countdown_tick` | `countdown.ogg`, `countdown.mp3` | `0.14s` | Authoritative pre-match countdown tick (`3`, `2`, `1`) | One-shot SFX (`loop: false`, gain `0.85`) | `QuizArena - Match Countdown.wav` | **ready** |
 | `sfx_answer_select` | `answer-select.ogg`, `answer-select.mp3` | `0.151s` | Subtle neutral click on player answer choice | One-shot SFX (`loop: false`, gain `0.80`) | `QuizArena - Answer Selection.wav` | **ready** |
 | `sfx_correct` | `correct-answer.ogg`, `correct-answer.mp3` | `3.19s` | Server reveals player answered correctly | One-shot SFX (`loop: false`, gain `0.90`) | `QuizArena - Correct Answer.wav` | **ready** |
-| `sfx_wrong` | `incorrect-answer.ogg`, `incorrect-answer.mp3` | `—` | Server reveals player answered incorrectly | One-shot SFX (`loop: false`, gain `0.90`) | *Not supplied in `QuizArena-Audio-Masters/`* | **missing** |
-| `sfx_time_up` | `time-expired.ogg`, `time-expired.mp3` | `—` | Server reveals round deadline expired with no player answer | One-shot SFX (`loop: false`, gain `0.85`) | `QuizArena - Time Expired.wav` (groove loop only) | **unusable_master** |
+| `sfx_wrong` | `incorrect-answer.ogg`, `incorrect-answer.mp3` | `0.707s` | Server reveals player answered incorrectly | One-shot SFX (`loop: false`, gain `0.90`) | Original synth (`scripts/synthesize_remaining_sfx.py`) | **ready** |
+| `sfx_time_up` | `time-expired.ogg`, `time-expired.mp3` | `0.867s` | Server reveals round deadline expired with no player answer | One-shot SFX (`loop: false`, gain `0.85`) | Original synth (`scripts/synthesize_remaining_sfx.py`) | **ready** |
 | `sfx_tier_promotion` | `tier-promotion.ogg`, `tier-promotion.mp3` | `4.137s` | Category tier increased after a completed ranked match | One-shot SFX (`loop: false`, gain `0.90`) | `QuizArena - Tier Promotion.wav` | **ready** |

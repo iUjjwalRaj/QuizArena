@@ -80,7 +80,7 @@ def run_audio_tests() -> None:
                 else None,
             )
 
-            # 1. Setup guests -> real production audio pack decodes cleanly (10 loaded, 2 unavailable, 0 failed)
+            # 1. Setup guests -> real production audio pack decodes cleanly (12/12 loaded, 0 unavailable, 0 failed)
             page_a.goto(BASE_URL)
             page_a.fill("#setup-nickname", "AudioA")
             page_a.click("#setup-submit")
@@ -92,18 +92,19 @@ def run_audio_tests() -> None:
             page_b.wait_for_selector("text=Pick a topic")
 
             page_a.wait_for_function(
-                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 12",
                 timeout=15000,
             )
             diag0 = page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
             assert diag0["unlocked"] is True, diag0
-            assert diag0["assetCounts"]["loaded"] == 10, diag0
-            assert diag0["assetCounts"]["missing"] == 1, diag0
-            assert diag0["assetCounts"]["unusable_master"] == 1, diag0
+            assert diag0["assetCounts"]["loaded"] == 12, diag0
+            assert diag0["assetCounts"]["missing"] == 0, diag0
+            assert diag0["assetCounts"]["unusable_master"] == 0, diag0
+            assert diag0["assetCounts"]["unavailable"] == 0, diag0
             assert diag0["assetCounts"]["failed"] == 0, diag0
 
             # Every fetched production audio file returned 200 OK with valid audio Content-Type
-            assert len(audio_responses) == 10, audio_responses
+            assert len(audio_responses) == 12, audio_responses
             for url, status, ctype in audio_responses:
                 assert status == 200, f"Bad audio status: {url} -> {status}"
                 assert ("ogg" in ctype or "opus" in ctype or "mpeg" in ctype or "audio/" in ctype), (
@@ -193,7 +194,7 @@ def run_audio_tests() -> None:
             page_a.reload()
             page_a.wait_for_selector(".duel-question-prompt", timeout=10000)
             page_a.wait_for_function(
-                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10"
+                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 12"
             )
             page_a.click(".duel-question-prompt")
             page_a.wait_for_function(
@@ -201,13 +202,45 @@ def run_audio_tests() -> None:
                 timeout=5000,
             )
 
-            # Answer round 1 -> sfx_answer_select fires once
+            # Answer round 1 with distinct choices -> sfx_answer_select fires, reveal triggers sfx_wrong once
             page_a.click('[data-opt-index="0"]')
             page_a.wait_for_function(
                 "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.some(e => e.cueId === 'sfx_answer_select' && e.playedAudio === true)"
             )
             page_b.click('[data-opt-index="1"]')
             page_a.wait_for_selector(".duel-answer-btn.is-correct", timeout=8000)
+            page_b.wait_for_selector(".duel-answer-btn.is-correct", timeout=8000)
+            page_a.wait_for_timeout(900)
+
+            wrong_a = page_a.evaluate(
+                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.filter(e => e.cueId === 'sfx_wrong' && e.playedAudio === true)"
+            )
+            wrong_b = page_b.evaluate(
+                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.filter(e => e.cueId === 'sfx_wrong' && e.playedAudio === true)"
+            )
+            assert len(wrong_a) + len(wrong_b) >= 1, "Neither player triggered sfx_wrong despite choosing different options"
+            assert len(wrong_a) <= 1 and len(wrong_b) <= 1, f"sfx_wrong replayed across polls: A={wrong_a}, B={wrong_b}"
+
+            # Advance to Round 2 and let the 15s deadline expire with no answer -> sfx_time_up plays once per player
+            page_a.wait_for_function(
+                "() => document.querySelector('#duel-topic-tag')?.textContent?.includes('Round 2/7')",
+                timeout=8000,
+            )
+            page_b.wait_for_function(
+                "() => document.querySelector('#duel-topic-tag')?.textContent?.includes('Round 2/7')",
+                timeout=8000,
+            )
+            page_a.wait_for_selector("text=Time expired", timeout=22000)
+            page_b.wait_for_selector("text=Time expired", timeout=22000)
+            page_a.wait_for_timeout(900)
+            t_up_a = page_a.evaluate(
+                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.filter(e => e.cueId === 'sfx_time_up' && e.playedAudio === true)"
+            )
+            t_up_b = page_b.evaluate(
+                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.filter(e => e.cueId === 'sfx_time_up' && e.playedAudio === true)"
+            )
+            assert len(t_up_a) == 1, f"Expected 1 sfx_time_up on player A, got: {t_up_a}"
+            assert len(t_up_b) == 1, f"Expected 1 sfx_time_up on player B, got: {t_up_b}"
 
             # Leave match -> Battle music stops, result stinger plays cleanly once
             page_a.click("#duel-leave-btn")
@@ -261,8 +294,8 @@ def run_audio_tests() -> None:
                 "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.some(e => e.cueId === 'sfx_tier_promotion' && e.playedAudio === true)",
                 timeout=5000,
             )
-            # Missing / unusable SFX cues are safely ignored without crashing
-            page_a.evaluate("() => { window.__quizArenaAudio.playSfx('sfx_wrong', 'missing_test'); window.__quizArenaAudio.playSfx('sfx_time_up', 'unusable_test'); }")
+            # Unknown non-existent SFX cues are safely ignored without crashing
+            page_a.evaluate("() => { window.__quizArenaAudio.playSfx('sfx_unknown_nonexistent', 'missing_test'); }")
             page_a.unroute("**/api/matches/*/results")
             page_a.click("#results-exit-topics")
             page_a.wait_for_selector("text=Pick a topic")
@@ -290,10 +323,10 @@ def run_audio_tests() -> None:
             # Unmute -> lazy preloads and plays menu music
             page_m.click("#nav-mute-btn")
             page_m.wait_for_function(
-                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 12",
                 timeout=15000,
             )
-            assert len(muted_fetches) >= 10
+            assert len(muted_fetches) >= 12
             assert page_m.evaluate("() => window.__quizArenaAudio.getDiagnostics().activeLoop?.cueId") == "music_menu"
 
             # 4. Verify .mp3 fallback works when .ogg returns 404 + reduced-motion compatibility!
@@ -308,11 +341,11 @@ def run_audio_tests() -> None:
             page_fb.click("#setup-submit")
             page_fb.wait_for_selector("text=Pick a topic")
             page_fb.wait_for_function(
-                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 12",
                 timeout=15000,
             )
             diag_fb = page_fb.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
-            assert diag_fb["assetCounts"]["loaded"] == 10
+            assert diag_fb["assetCounts"]["loaded"] == 12
             assert diag_fb["assetCounts"]["failed"] == 0
             assert any(u.endswith(".mp3") for u in diag_fb["fetchedUrls"])
             assert page_fb.evaluate("() => window.matchMedia('(prefers-reduced-motion: reduce)').matches") is True
