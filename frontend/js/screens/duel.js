@@ -386,6 +386,7 @@ export function renderDuelScreen(matchId) {
     if (sendingRound === currentState.current_round) return;
 
     const roundNumber = currentState.current_round;
+    audioManager.playSfx("sfx_answer_select", `${matchId}:r${roundNumber}:select`);
     pendingOption = optionIdx;
     sendingRound = roundNumber;
     patchQuestionInteractiveState(currentState);
@@ -407,8 +408,6 @@ export function renderDuelScreen(matchId) {
       pendingOption = null;
       networkErrorMsg = "";
       consecutiveFailures = 0;
-      // Neutral acceptance audio only after server confirmation; zero correctness cue.
-      audioManager.playSfx("sfx_answer_lock", `${matchId}:r${roundNumber}:lock`);
       applyState(updated);
     } catch (err) {
       if (destroyed) return;
@@ -462,8 +461,11 @@ export function renderDuelScreen(matchId) {
       return;
     }
 
-    const musicCue = state.mode === "practice" ? "music_singleplayer" : "music_battle";
-    audioManager.setLoopingMusic(musicCue, matchId);
+    if (state.status === "countdown") {
+      audioManager.clearLoopingMusic(180);
+    } else {
+      audioManager.setLoopingMusic("music_battle", matchId);
+    }
 
     const roundLabel =
       state.status === "countdown"
@@ -522,7 +524,8 @@ export function renderDuelScreen(matchId) {
       sendingRound = null;
       mountQuestionMarkup(state);
       announceSR(`Question ${state.current_round} of ${state.total_rounds}: ${state.round.question.prompt}`);
-    } else if (renderedPhaseKey !== phaseKey && state.status === "reveal" && state.reveal) {
+    }
+    if (renderedPhaseKey !== phaseKey && state.status === "reveal" && state.reveal) {
       const rev = state.reveal;
       const evKey = `${matchId}:r${state.current_round}:reveal`;
       if (state.round.my_selected_option === null) {

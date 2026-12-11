@@ -9,6 +9,7 @@ import { escapeHtml, getState, setState } from "../store.js";
 
 export function renderExploreScreen() {
   updateChrome({ mode: "browse", activeNav: "explore", showNav: true, headerTitle: "Browse Topics" });
+  audioManager.setLoopingMusic("music_menu", "browse");
 
   const main = document.getElementById("main-view");
   const controller = new AbortController();
@@ -89,7 +90,6 @@ export function renderExploreScreen() {
     for (const card of main.querySelectorAll("[data-topic-id]")) {
       card.addEventListener("click", () => {
         audioManager.unlock();
-        audioManager.playSfx("sfx_ui_tap");
         navigate(`/topic/${encodeURIComponent(card.getAttribute("data-topic-id"))}`);
       });
     }

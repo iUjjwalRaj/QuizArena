@@ -10,6 +10,7 @@ import { announceSR, escapeHtml, getState } from "../store.js";
 
 export function renderRoomScreen(code) {
   updateChrome({ mode: "duel", activeNav: "explore", showNav: false });
+  audioManager.clearLoopingMusic(220);
 
   const main = document.getElementById("main-view");
   const normalizedCode = String(code || "").toUpperCase();

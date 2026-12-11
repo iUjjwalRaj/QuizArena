@@ -27,7 +27,7 @@ from backend.config import (
 from backend.db import run_in_write_tx
 from backend.errors import ApiError
 from backend.questions import QuestionBank
-from backend.rankings import get_topic_with_progress
+from backend.rankings import get_topic_with_progress, tier_for_xp
 
 RECONNECT_WARNING_MS = 4000
 
@@ -1032,6 +1032,21 @@ def get_match_results(
         state["review"] = review
         state["topic_progress"] = get_topic_with_progress(
             tx, match["topic_id"], viewer_player_id
+        )
+        after_xp = int(state["topic_progress"]["xp"])
+        earned_xp = int(state["me"]["xp_earned"] or 0)
+        before_xp = max(0, after_xp - earned_xp)
+        prev_tier = (
+            tier_for_xp(before_xp)
+            if earned_xp > 0
+            else state["topic_progress"]["tier"]
+        )
+        state["previous_tier"] = prev_tier
+        state["tier_promoted"] = bool(
+            match["mode"] != "practice"
+            and match["end_reason"] == "completed"
+            and earned_xp > 0
+            and prev_tier["id"] != state["topic_progress"]["tier"]["id"]
         )
         state["opponent_topic_progress"] = (
             get_topic_with_progress(tx, match["topic_id"], opp_id)

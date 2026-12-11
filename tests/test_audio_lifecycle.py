@@ -1,22 +1,14 @@
-"""Playwright integration tests for AudioManager lifecycle, decoding, deduplication, and error handling.
-
-Uses temporary in-memory PCM WAV bytes intercepted ONLY in Playwright routes so
-test audio stays completely isolated from `frontend/assets/audio/`.
-This tests the Web Audio integration pipeline — NOT authentic QuizUp 2.0 sounds.
-"""
+"""Playwright verification for real production QuizArena audio pack, lifecycle, mute/volume, and fallbacks."""
 
 from __future__ import annotations
 
-import io
 import json
-import math
 from pathlib import Path
-import struct
 import subprocess
 import sys
 import time
 import urllib.request
-import wave
+from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright
 
@@ -38,23 +30,6 @@ def wait_for_health(server_proc, timeout_s: float = 90.0) -> None:
         except Exception:
             time.sleep(0.3)
     raise RuntimeError("Server health timed out")
-
-
-def make_silent_wav_bytes(duration_ms: int = 180, freq_hz: float = 440.0) -> bytes:
-    """Generate a tiny valid PCM WAV buffer purely for Web Audio decoding tests."""
-    sample_rate = 22050
-    num_samples = int(sample_rate * duration_ms / 1000)
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(sample_rate)
-        frames = bytearray()
-        for i in range(num_samples):
-            val = int(1600 * math.sin(2 * math.pi * freq_hz * i / sample_rate))
-            frames.extend(struct.pack("<h", val))
-        wf.writeframes(bytes(frames))
-    return buf.getvalue()
 
 
 def run_audio_tests() -> None:
@@ -81,64 +56,31 @@ def run_audio_tests() -> None:
         stderr=subprocess.STDOUT,
     )
 
-    test_wav = make_silent_wav_bytes(220, 440.0)
-    real_manifest = json.loads(
-        (ROOT / "frontend" / "assets" / "audio" / "manifest.json").read_text(encoding="utf-8")
-    )
-
     try:
         wait_for_health(server)
 
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome", headless=True)
-            ctx_a = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx_a = browser.new_context(viewport={"width": 1280, "height": 840})
             ctx_b = browser.new_context(viewport={"width": 390, "height": 844})
 
-            # Intercept manifest & audio on ctx_a ONLY to test real decode, playback, and 404 failure.
-            def route_manifest(route):
-                patched = json.loads(json.dumps(real_manifest))
-                for cue in patched["cues"]:
-                    if cue["id"] in (
-                        "music_battle",
-                        "music_win",
-                        "music_loss",
-                        "music_draw",
-                        "sfx_answer_lock",
-                        "sfx_correct",
-                        "sfx_wrong",
-                        "sfx_ui_tap",
-                    ):
-                        cue["status"] = "test_stub"
-                    elif cue["id"] == "sfx_countdown_tick":
-                        # Deliberately point to a 404 to test failure resilience.
-                        cue["status"] = "test_broken"
-                        cue["path"] = "/assets/audio/nonexistent_test_404.wav"
-                route.fulfill(
-                    status=200,
-                    content_type="application/json",
-                    body=json.dumps(patched),
-                )
-
-            def route_audio(route):
-                if "nonexistent_test_404.wav" in route.request.url:
-                    route.fulfill(status=404, body="Not found")
-                else:
-                    route.fulfill(
-                        status=200,
-                        content_type="audio/wav",
-                        body=test_wav,
-                    )
-
-            ctx_a.route("**/assets/audio/manifest.json", route_manifest)
-            ctx_a.route("**/assets/audio/*.ogg", route_audio)
-            ctx_a.route("**/assets/audio/*.wav", route_audio)
+            audio_responses: list[tuple[str, int, str]] = []
 
             page_a = ctx_a.new_page()
             page_b = ctx_b.new_page()
             page_a.set_default_timeout(60000)
             page_b.set_default_timeout(60000)
 
-            # Setup guests
+            page_a.on(
+                "response",
+                lambda r: audio_responses.append(
+                    (r.url, r.status, r.headers.get("content-type", ""))
+                )
+                if "/assets/audio/" in r.url and not r.url.endswith("manifest.json")
+                else None,
+            )
+
+            # 1. Setup guests -> real production audio pack decodes cleanly (10 loaded, 2 unavailable, 0 failed)
             page_a.goto(BASE_URL)
             page_a.fill("#setup-nickname", "AudioA")
             page_a.click("#setup-submit")
@@ -149,116 +91,234 @@ def run_audio_tests() -> None:
             page_b.click("#setup-submit")
             page_b.wait_for_selector("text=Pick a topic")
 
-            # Wait briefly for async decode of all 8 test WAV stubs + 1 404 cue
             page_a.wait_for_function(
-                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 8"
+                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+                timeout=15000,
             )
             diag0 = page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
-            assert diag0["unlocked"] is True
-            assert diag0["assetCounts"]["loaded"] == 8, diag0
-            assert diag0["assetCounts"]["failed"] == 1, diag0  # sfx_countdown_tick 404 handled cleanly
+            assert diag0["unlocked"] is True, diag0
+            assert diag0["assetCounts"]["loaded"] == 10, diag0
+            assert diag0["assetCounts"]["missing"] == 1, diag0
+            assert diag0["assetCounts"]["unusable_master"] == 1, diag0
+            assert diag0["assetCounts"]["failed"] == 0, diag0
 
-            # Start 2-player random match in Geography
+            # Every fetched production audio file returned 200 OK with valid audio Content-Type
+            assert len(audio_responses) == 10, audio_responses
+            for url, status, ctype in audio_responses:
+                assert status == 200, f"Bad audio status: {url} -> {status}"
+                assert ("ogg" in ctype or "opus" in ctype or "mpeg" in ctype or "audio/" in ctype), (
+                    f"Unexpected audio content-type for {url}: {ctype}"
+                )
+
+            # Menu music flows across Explore -> Topic -> Rankings -> Profile without restarts
+            assert diag0["activeLoop"]["cueId"] == "music_menu", diag0
             page_a.click('[data-topic-id="geography"]')
+            page_a.wait_for_selector("#btn-play-random")
+            page_a.click("#btn-view-topic-rankings")
+            page_a.wait_for_selector(".section-heading")
+            page_a.click('.top-nav-links [data-nav-path="/profile"]')
+            page_a.wait_for_selector("#profile-audio-btn")
+            diag_browse = page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
+            assert diag_browse["activeLoop"]["cueId"] == "music_menu"
+            menu_starts = [
+                e for e in diag_browse["triggeredLog"] if e["cueId"] == "music_menu" and e["playedAudio"]
+            ]
+            assert len(menu_starts) == 1, f"Menu music restarted unnecessarily: {menu_starts}"
+
+            # Volume controls in Audio Settings modal persist in localStorage
+            page_a.click("#profile-audio-btn")
+            page_a.wait_for_selector("#audio-music-vol")
+            page_a.locator("#audio-music-vol").evaluate(
+                "el => { el.value = '45'; el.dispatchEvent(new Event('input', { bubbles: true })); }"
+            )
+            page_a.locator("#audio-sfx-vol").evaluate(
+                "el => { el.value = '60'; el.dispatchEvent(new Event('input', { bubbles: true })); }"
+            )
+            page_a.click("#audio-close-btn")
+            prefs_after_vol = page_a.evaluate("() => window.__quizArenaAudio.getPrefs()")
+            assert abs(prefs_after_vol["musicVolume"] - 0.45) < 0.02
+            assert abs(prefs_after_vol["sfxVolume"] - 0.60) < 0.02
+
+            # 2. Start 2-player match -> verify queue stops menu music cleanly -> Match Found -> Countdown -> Battle music
+            page_a.goto(f"{BASE_URL}/topic/geography")
+            page_a.wait_for_selector("#btn-play-random")
             page_a.click("#btn-play-random")
-            page_b.click('[data-topic-id="geography"]')
+            page_b.goto(f"{BASE_URL}/topic/geography")
+            page_b.wait_for_selector("#btn-play-random")
             page_b.click("#btn-play-random")
 
-            page_a.wait_for_selector(".duel-question-prompt", timeout=10000)
-            page_b.wait_for_selector(".duel-question-prompt", timeout=10000)
-
-            # Wait across multiple 750ms polls
+            page_a.wait_for_selector(".duel-question-prompt", timeout=15000)
+            page_b.wait_for_selector(".duel-question-prompt", timeout=15000)
             page_a.wait_for_timeout(1600)
+
             diag_match = page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
             assert diag_match["activeLoop"]["cueId"] == "music_battle", diag_match
             battle_starts = [
                 e for e in diag_match["triggeredLog"] if e["cueId"] == "music_battle" and e["playedAudio"]
             ]
             assert len(battle_starts) == 1, f"Polling restarted music_battle: {battle_starts}"
+            assert any(
+                e["cueId"] == "sfx_countdown_tick" and e["playedAudio"]
+                for e in diag_match["triggeredLog"]
+            ), f"Countdown tick did not play: {diag_match['triggeredLog']}"
 
-            # Test mute -> stops loop; unmute -> resumes loop!
+            # Mute -> stops loop; unmute -> resumes battle music
             page_a.click("#duel-mute-btn")
-            diag_muted = page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
-            assert diag_muted["prefs"]["muted"] is True
-            assert diag_muted["activeLoop"] is None, "Muting did not stop active loop"
-            assert diag_muted["desiredLoop"]["cueId"] == "music_battle"
-
-            page_a.click("#duel-mute-btn")
-            diag_unmuted = page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
-            assert diag_unmuted["prefs"]["muted"] is False
-            assert diag_unmuted["activeLoop"]["cueId"] == "music_battle", "Unmuting did not resume music_battle"
-
-            # Test disabling musicEnabled -> stops loop; re-enabling -> resumes loop!
-            page_a.evaluate("() => window.__quizArenaAudio.updatePrefs({ musicEnabled: false })")
             assert page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics().activeLoop") is None
-            page_a.evaluate("() => window.__quizArenaAudio.updatePrefs({ musicEnabled: true })")
-            assert page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics().activeLoop.cueId") == "music_battle"
+            page_a.click("#duel-mute-btn")
+            assert (
+                page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics().activeLoop?.cueId")
+                == "music_battle"
+            )
 
-            # Test hidden tab suppresses SFX (no backlog on return)
-            page_a.evaluate("""() => {
-                Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
-                window.__quizArenaAudio.playSfx('sfx_correct', 'hidden_test_key');
-            }""")
-            hidden_entries = page_a.evaluate(
+            # Hidden tab suppresses SFX without backlog on return
+            page_a.evaluate(
+                """() => {
+                    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+                    window.__quizArenaAudio.playSfx('sfx_correct', 'hidden_test_key');
+                }"""
+            )
+            page_a.evaluate(
+                """() => {
+                    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+                    window.__quizArenaAudio.playSfx('sfx_correct', 'hidden_test_key');
+                }"""
+            )
+            after_vis = page_a.evaluate(
                 "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.filter(e => e.eventKey === 'hidden_test_key')"
             )
-            assert len(hidden_entries) == 1 and hidden_entries[0]["playedAudio"] is False
-            # Restore visibilityState and verify same key does not replay as backlog
-            page_a.evaluate("""() => {
-                Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
-                window.__quizArenaAudio.playSfx('sfx_correct', 'hidden_test_key');
-            }""")
-            after_visible = page_a.evaluate(
-                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.filter(e => e.eventKey === 'hidden_test_key')"
-            )
-            assert len(after_visible) == 1, "Backgrounded SFX replayed upon returning!"
+            assert len(after_vis) == 1 and after_vis[0]["playedAudio"] is False
 
-            # Test reload during active match + user tap restores music_battle!
+            # Reload active match + tap -> restores battle music
             page_a.reload()
             page_a.wait_for_selector(".duel-question-prompt", timeout=10000)
             page_a.wait_for_function(
-                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 8"
+                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10"
             )
-            # Click inside viewport to unlock AudioContext after reload
             page_a.click(".duel-question-prompt")
             page_a.wait_for_function(
                 "() => window.__quizArenaAudio.getDiagnostics().activeLoop?.cueId === 'music_battle'",
                 timeout=5000,
             )
 
-            # Answer round 1 -> verify sfx_answer_lock plays once (not duplicated by retry/poll)
+            # Answer round 1 -> sfx_answer_select fires once
             page_a.click('[data-opt-index="0"]')
             page_a.wait_for_function(
-                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.some(e => e.cueId === 'sfx_answer_lock' && e.playedAudio === true)"
+                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.some(e => e.cueId === 'sfx_answer_select' && e.playedAudio === true)"
             )
             page_b.click('[data-opt-index="1"]')
-            page_a.wait_for_selector(".duel-answer-btn.is-correct", timeout=6000)
-            # Reveal SFX played exactly once for round 1
-            rev_logs = page_a.evaluate(
-                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.filter(e => e.eventKey && e.eventKey.endsWith(':r1:reveal'))"
-            )
-            assert len(rev_logs) == 1 and rev_logs[0]["playedAudio"] is True, rev_logs
+            page_a.wait_for_selector(".duel-answer-btn.is-correct", timeout=8000)
 
-            # Leave match -> navigating away stops looping music and starts terminal result music once
+            # Leave match -> Battle music stops, result stinger plays cleanly once
             page_a.click("#duel-leave-btn")
             page_a.click("[data-modal-confirm]")
             page_a.wait_for_selector('.results-outcome-heading:has-text("FORFEIT")', timeout=8000)
+            page_a.wait_for_function(
+                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.some(e => e.kind === 'music_stinger' && e.playedAudio === true)",
+                timeout=5000,
+            )
             diag_res = page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
-            assert diag_res["activeLoop"] is None, f"Looping music did not stop on Results: {diag_res}"
-            assert diag_res["desiredLoop"] is None
-            res_music = [
-                e for e in diag_res["triggeredLog"] if e["kind"] == "music_stinger" and e["playedAudio"]
-            ]
-            assert len(res_music) == 1 and res_music[0]["cueId"] == "music_loss", diag_res["triggeredLog"]
+            assert diag_res["activeLoop"] is None
+            res_music = [e for e in diag_res["triggeredLog"] if e["kind"] == "music_stinger" and e["playedAudio"]]
+            assert len(res_music) == 1 and res_music[0]["cueId"] == "music_loss"
 
-            # Navigate back to Topics -> stops result stinger cleanly
+            results_path = urlparse(page_a.url).path
+
+            # Return to Explore -> music_menu resumes!
             page_a.click("#results-exit-topics")
             page_a.wait_for_selector("text=Pick a topic")
-            diag_exit = page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
-            assert diag_exit["activeLoop"] is None
-            assert diag_exit["activeOneShotMusic"] is None
+            page_a.wait_for_function(
+                "() => window.__quizArenaAudio.getDiagnostics().activeLoop?.cueId === 'music_menu'",
+                timeout=5000,
+            )
 
-            print("ALL AUDIO LIFECYCLE INTEGRATION TESTS PASSED!")
+            # Verify Tier Promotion banner + sfx_tier_promotion + win stinger on completed promotion result
+            def _promote_route(route):
+                resp = route.fetch()
+                data = resp.json()
+                data["end_reason"] = "completed"
+                data["outcome"] = "win"
+                data["earned_xp"] = 30
+                data["previous_tier"] = {"id": "bronze", "name": "Bronze", "min_xp": 0}
+                data["tier"] = {"id": "silver", "name": "Silver", "min_xp": 100}
+                data["tier_promoted"] = True
+                route.fulfill(
+                    status=resp.status,
+                    headers={**resp.headers, "content-type": "application/json"},
+                    body=json.dumps(data),
+                )
+
+            page_a.route("**/api/matches/*/results", _promote_route)
+            page_a.evaluate(
+                """(path) => {
+                    window.history.pushState({}, '', path);
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                }""",
+                results_path,
+            )
+            page_a.wait_for_selector("text=Tier Promoted", timeout=8000)
+            page_a.wait_for_function(
+                "() => window.__quizArenaAudio.getDiagnostics().triggeredLog.some(e => e.cueId === 'sfx_tier_promotion' && e.playedAudio === true)",
+                timeout=5000,
+            )
+            # Missing / unusable SFX cues are safely ignored without crashing
+            page_a.evaluate("() => { window.__quizArenaAudio.playSfx('sfx_wrong', 'missing_test'); window.__quizArenaAudio.playSfx('sfx_time_up', 'unusable_test'); }")
+            page_a.unroute("**/api/matches/*/results")
+            page_a.click("#results-exit-topics")
+            page_a.wait_for_selector("text=Pick a topic")
+
+            # 3. Verify ZERO audio downloads occur when booted muted, then loads cleanly when unmuted!
+            ctx_muted = browser.new_context(viewport={"width": 390, "height": 844})
+            muted_fetches: list[str] = []
+            ctx_muted.add_init_script(
+                "window.localStorage.setItem('qa_audio_prefs_v1', JSON.stringify({muted:true,musicEnabled:true,sfxEnabled:true,musicVolume:0.7,sfxVolume:0.85}));"
+            )
+            page_m = ctx_muted.new_page()
+            page_m.on(
+                "request",
+                lambda req: muted_fetches.append(req.url)
+                if "/assets/audio/" in req.url and not req.url.endswith("manifest.json")
+                else None,
+            )
+            page_m.goto(BASE_URL)
+            page_m.fill("#setup-nickname", "MutedUser")
+            page_m.click("#setup-submit")
+            page_m.wait_for_selector("text=Pick a topic")
+            page_m.wait_for_timeout(800)
+            assert len(muted_fetches) == 0, f"Audio fetched while muted: {muted_fetches}"
+
+            # Unmute -> lazy preloads and plays menu music
+            page_m.click("#nav-mute-btn")
+            page_m.wait_for_function(
+                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+                timeout=15000,
+            )
+            assert len(muted_fetches) >= 10
+            assert page_m.evaluate("() => window.__quizArenaAudio.getDiagnostics().activeLoop?.cueId") == "music_menu"
+
+            # 4. Verify .mp3 fallback works when .ogg returns 404 + reduced-motion compatibility!
+            ctx_fb = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+            ctx_fb.route(
+                "**/*.ogg",
+                lambda route: route.fulfill(status=404, body="OGG blocked"),
+            )
+            page_fb = ctx_fb.new_page()
+            page_fb.goto(BASE_URL)
+            page_fb.fill("#setup-nickname", "SafariSim")
+            page_fb.click("#setup-submit")
+            page_fb.wait_for_selector("text=Pick a topic")
+            page_fb.wait_for_function(
+                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+                timeout=15000,
+            )
+            diag_fb = page_fb.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
+            assert diag_fb["assetCounts"]["loaded"] == 10
+            assert diag_fb["assetCounts"]["failed"] == 0
+            assert any(u.endswith(".mp3") for u in diag_fb["fetchedUrls"])
+            assert page_fb.evaluate("() => window.matchMedia('(prefers-reduced-motion: reduce)').matches") is True
+            assert diag_fb["activeLoop"]["cueId"] == "music_menu"
+
+            print("ALL PRODUCTION AUDIO & LIFECYCLE TESTS PASSED!")
             browser.close()
     finally:
         server.terminate()

@@ -73,6 +73,21 @@ def run_verification() -> dict:
         _, _, leak_chk = _http_get(f"{base}/backend/data/questions.json")
         assert '"correct_index"' not in leak_chk, f"[{tag}] private questions.json exposed!"
 
+        st_man, _, body_man = _http_get(f"{base}/assets/audio/manifest.json")
+        assert st_man == 200
+        man = json.loads(body_man)
+        ready_cues = [c for c in man["cues"] if c.get("status") == "ready"]
+        assert len(ready_cues) == 10, f"[{tag}] expected 10 ready cues, got {len(ready_cues)}"
+        # Verify both Opus .ogg and fallback .mp3 return 200 OK with proper MIME types
+        for sample_path, expected_mime in (
+            (ready_cues[0]["path"], "audio/ogg"),
+            (ready_cues[0]["fallback_path"], "audio/mpeg"),
+        ):
+            st_aud, hdrs_aud, _ = _http_get(f"{base}{sample_path}")
+            assert st_aud == 200, f"[{tag}] audio fetch failed: {sample_path} -> {st_aud}"
+            ctype = hdrs_aud.get("content-type", "").lower()
+            assert expected_mime in ctype or "audio/" in ctype, f"[{tag}] bad MIME for {sample_path}: {ctype}"
+
         # Check Set-Cookie security attributes directly via POST /api/session/setup? No — Playwright checks live UI setup!
     summary["checks"]["health_and_routes"] = "PASS"
     print("[1/9] Health, SPA deep links, 404 JSON, no-store, and private asset isolation passed on both domains.")
@@ -136,6 +151,18 @@ def run_verification() -> dict:
         page_b.click("#setup-submit")
         page_b.wait_for_selector("text=Pick a topic", timeout=15000)
         _assert_no_overflow(page_b, "explore-phone")
+
+        # Verify all 10 production audio cues decode cleanly on BOTH custom domains
+        page_a.wait_for_function(
+            "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+            timeout=20000,
+        )
+        page_b.wait_for_function(
+            "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+            timeout=20000,
+        )
+        assert page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics().activeLoop?.cueId") == "music_menu"
+        assert page_b.evaluate("() => window.__quizArenaAudio.getDiagnostics().activeLoop?.cueId") == "music_menu"
 
         # Verify host-only Secure HttpOnly SameSite=Lax cookies in each browser context
         cookies_a = [c for c in ctx_a.cookies(DOMAIN_A) if c["name"] == "qa_session"]
@@ -296,7 +323,7 @@ def run_verification() -> dict:
         page_b.click("#duel-mute-btn")
         muted = page_b.evaluate("() => window.__quizArenaAudio.getPrefs().muted")
         diag_b = page_b.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
-        assert muted is True and diag_b["assetCounts"]["missing"] == 12
+        assert muted is True and diag_b["assetCounts"]["loaded"] == 10 and diag_b["assetCounts"]["unavailable"] == 2, diag_b
 
         # Leave rematch via confirmation modal -> FORFEIT / OPPONENT LEFT with 0 XP
         page_a.click("#duel-leave-btn")

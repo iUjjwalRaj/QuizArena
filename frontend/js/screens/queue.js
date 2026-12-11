@@ -9,6 +9,7 @@ import { announceSR, escapeHtml, getState } from "../store.js";
 
 export function renderQueueScreen(topicId) {
   updateChrome({ mode: "duel", activeNav: "explore", showNav: false });
+  audioManager.clearLoopingMusic(220);
 
   const main = document.getElementById("main-view");
   const topic = getState().topics.find((t) => t.topic_id === topicId);

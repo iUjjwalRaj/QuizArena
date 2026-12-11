@@ -37,6 +37,9 @@ instance/
 *credentials*
 *secret*
 
+# Unprocessed raw audio masters (~192 MB)
+QuizArena-Audio-Masters/
+
 # OS & temporary files
 .DS_Store
 tmp/

@@ -280,6 +280,9 @@ export function renderResultsScreen(matchId) {
     if (meta.musicCue) {
       audioManager.playOneShotMusic(meta.musicCue, `${matchId}:result_music:${res.me?.result || res.status}`);
     }
+    if (res.tier_promoted === true) {
+      audioManager.playSfx("sfx_tier_promotion", `${matchId}:tier_promotion`);
+    }
 
     const me = res.me;
     const opp = res.opponent;
@@ -364,6 +367,11 @@ export function renderResultsScreen(matchId) {
         </div>
 
         <p class="results-outcome-line">${escapeHtml(meta.line)}</p>
+        ${
+          res.tier_promoted === true
+            ? `<p style="margin:6px 0 0; font-weight:800; font-size:0.95rem; color:var(--duel-green);" role="status">Tier Promoted · ${escapeHtml(myProg.tier.name)}!</p>`
+            : ""
+        }
 
         ${renderRematchBannerHtml(res)}
         ${actionError ? `<div class="results-rematch-box" style="border-color:var(--duel-red);" role="alert">${escapeHtml(actionError)}</div>` : ""}
@@ -446,6 +454,7 @@ export function renderResultsScreen(matchId) {
         rematchState = resp.rematch;
         if (resp.match_id) {
           audioManager.stopMusic(180);
+          audioManager.playSfx("sfx_match_found", `${resp.match_id}:found`);
           navigate(`/match/${encodeURIComponent(resp.match_id)}`, { replace: true });
           return;
         }
@@ -495,6 +504,7 @@ export function renderResultsScreen(matchId) {
       if (destroyed) return;
       if (st.status === "accepted" && st.new_match_id) {
         audioManager.stopMusic(180);
+        audioManager.playSfx("sfx_match_found", `${st.new_match_id}:found`);
         navigate(`/match/${encodeURIComponent(st.new_match_id)}`, { replace: true });
         return;
       }

@@ -1,21 +1,21 @@
 # QuizArena Audio Asset Checklist
 
-Exact 1:1 inventory derived from [`frontend/assets/audio/manifest.json`](file:///Users/ujjwalraj/Desktop/QuizArena/frontend/assets/audio/manifest.json).
+Exact 1:1 inventory derived from [`frontend/assets/audio/manifest.json`](file:///Users/ujjwalraj/Desktop/QuizArena/frontend/assets/audio/manifest.json) (`version: quizarena-original-1.0`) and documented in [`docs/AUDIO_PRODUCTION_REPORT.md`](file:///Users/ujjwalraj/Desktop/QuizArena/docs/AUDIO_PRODUCTION_REPORT.md).
 
-- **Supported browser decoding formats:** `.ogg` (manifest default), `.mp3`, `.wav`, or `.m4a` decoded by Web Audio API `AudioContext.decodeAudioData()`.
-- **Important:** All 12 original QuizUp 2.0 asset files are currently **`missing`** because licensed production files from the discontinued service are not bundled, and no generic oscillator beeps are substituted.
+- **Supported browser decoding formats:** `.ogg` (`libopus` primary) and `.mp3` (`libmp3lame` Safari/iOS fallback), decoded via `AudioContext.decodeAudioData()`.
+- **Summary:** **10 cues** are mastered and **`ready`**; **`sfx_wrong` is `missing`** and **`sfx_time_up` is `unusable_master`** (no placeholder tones are substituted).
 
-| Cue Name (`id`) | Required Filename (`frontend/assets/audio/...`) | Supported Formats | Triggering Game Event | Behaviour | Identified Reference | Current Asset Status |
-|---|---|---|---|---|---|---|
-| `music_singleplayer` | `quizup_2_singleplayer.ogg` | `.ogg` (or `.mp3` / `.wav`) | Solo practice active gameplay | Loop (`fade_in: 250 ms`, `fade_out: 300 ms`, gain `0.42`, `loop_start_sec`/`end_sec` unset) | QuizUp 2.0 single-player music (fan ref `4:58`) | **missing** |
-| `music_battle` | `quizup_2_battle.ogg` | `.ogg` (or `.mp3` / `.wav`) | Multiplayer duel active gameplay (`countdown` through round 7) | Loop (`fade_in: 200 ms`, `fade_out: 300 ms`, gain `0.45`, `loop_start_sec`/`end_sec` unset) | QuizUp 2.0 battle music (fan ref `10:07`) | **missing** |
-| `music_win` | `quizup_2_win.ogg` | `.ogg` (or `.mp3` / `.wav`) | Authoritative match result: `win` / `forfeit_win` | One-shot stinger (`loop: false`, `fade_in: 120 ms`, `fade_out: 400 ms`, gain `0.50`) | QuizUp 2.0 win music (fan ref `12:32`) | **missing** |
-| `music_loss` | `quizup_2_loss.ogg` | `.ogg` (or `.mp3` / `.wav`) | Authoritative match result: `loss` / `forfeit_loss` | One-shot stinger (`loop: false`, `fade_in: 120 ms`, `fade_out: 400 ms`, gain `0.50`) | QuizUp 2.0 loss music (fan ref `13:27`) | **missing** |
-| `music_draw` | `quizup_2_draw.ogg` | `.ogg` (or `.mp3` / `.wav`) | Authoritative match result: `draw`, `canceled`, or `practice` | One-shot stinger (`loop: false`, `fade_in: 120 ms`, `fade_out: 400 ms`, gain `0.50`) | QuizUp 2.0 draw music (fan ref `14:17`) | **missing** |
-| `sfx_ui_tap` | `sfx_ui_tap.ogg` | `.ogg` (or `.mp3` / `.wav`) | Primary topic / mode navigation tap | One-shot SFX (`loop: false`, gain `0.65`) | QuizUp 2.0 sound effects (fan ref `20:57`) | **missing** |
-| `sfx_match_found` | `sfx_match_found.ogg` | `.ogg` (or `.mp3` / `.wav`) | Server confirms opponent paired or friend room started | One-shot SFX (`loop: false`, gain `0.75`, keyed `${matchId}:found`) | QuizUp 2.0 sound effects (fan ref `20:57`) | **missing** |
-| `sfx_countdown_tick` | `sfx_countdown_tick.ogg` | `.ogg` (or `.mp3` / `.wav`) | `3-2-1` pre-match countdown tick | One-shot SFX (`loop: false`, gain `0.60`, keyed `${matchId}:cd:${sec}`) | QuizUp 2.0 sound effects (fan ref `20:57`) | **missing** |
-| `sfx_answer_lock` | `sfx_answer_lock.ogg` | `.ogg` (or `.mp3` / `.wav`) | Server confirms answer acceptance (neutral, pre-reveal) | One-shot SFX (`loop: false`, gain `0.70`, keyed `${matchId}:r${round}:lock`) | QuizUp 2.0 sound effects (fan ref `20:57`) | **missing** |
-| `sfx_correct` | `sfx_correct.ogg` | `.ogg` (or `.mp3` / `.wav`) | Server reveals player answered correctly | One-shot SFX (`loop: false`, gain `0.80`, keyed `${matchId}:r${round}:reveal`) | QuizUp 2.0 sound effects (fan ref `20:57`) | **missing** |
-| `sfx_wrong` | `sfx_wrong.ogg` | `.ogg` (or `.mp3` / `.wav`) | Server reveals player answered incorrectly | One-shot SFX (`loop: false`, gain `0.80`, keyed `${matchId}:r${round}:reveal`) | QuizUp 2.0 sound effects (fan ref `20:57`) | **missing** |
-| `sfx_time_up` | `sfx_time_up.ogg` | `.ogg` (or `.mp3` / `.wav`) | Server reveals round ended with no player answer | One-shot SFX (`loop: false`, gain `0.75`, keyed `${matchId}:r${round}:reveal`) | QuizUp 2.0 sound effects (fan ref `20:57`) | **missing** |
+| Cue Name (`id`) | Assets (`frontend/assets/audio/...`) | Duration | Triggering Game Event | Behaviour & Gains | Source Master | Current Status |
+|---|---|---:|---|---|---|---|
+| `music_menu` | `menu-theme.ogg`, `menu-theme.mp3` | `34.916s` | Main menu and non-match browsing screens (Explore, Topic, Rankings, Profile) | Loop (`fade_in: 280 ms`, `fade_out: 320 ms`, gain `0.65`) | `QuizArena - Main Menu Theme.wav` | **ready** |
+| `music_battle` | `battle-theme.ogg`, `battle-theme.mp3` | `29.552s` | Active match & solo practice gameplay (rounds 1–7) | Loop (`fade_in: 220 ms`, `fade_out: 300 ms`, gain `0.65`) | `QuizArena - Battle Theme.wav` | **ready** |
+| `music_win` | `victory.ogg`, `victory.mp3` | `8.346s` | Authoritative match result: `win` / `forfeit_win` | One-shot stinger (`loop: false`, `fade_in: 100 ms`, `fade_out: 350 ms`, gain `0.72`) | `QuizArena - Victory Theme.wav` | **ready** |
+| `music_loss` | `defeat.ogg`, `defeat.mp3` | `8.856s` | Authoritative match result: `loss` / `forfeit_loss` | One-shot stinger (`loop: false`, `fade_in: 100 ms`, `fade_out: 350 ms`, gain `0.72`) | `QuizArena - Defeat Theme.wav` | **ready** |
+| `music_draw` | `draw.ogg`, `draw.mp3` | `3.681s` | Authoritative match result: `draw` / `canceled` / `practice` complete | One-shot stinger (`loop: false`, `fade_in: 80 ms`, `fade_out: 300 ms`, gain `0.72`) | `QuizArena - Draw Theme.wav` | **ready** |
+| `sfx_match_found` | `match-found.ogg`, `match-found.mp3` | `1.937s` | Server confirms opponent paired or friend room started | One-shot SFX (`loop: false`, gain `0.85`) | `QuizArena - Match Found.wav` | **ready** |
+| `sfx_countdown_tick` | `countdown.ogg`, `countdown.mp3` | `0.14s` | Authoritative pre-match countdown tick (`3`, `2`, `1`) | One-shot SFX (`loop: false`, gain `0.85`) | `QuizArena - Match Countdown.wav` | **ready** |
+| `sfx_answer_select` | `answer-select.ogg`, `answer-select.mp3` | `0.151s` | Subtle neutral click on player answer choice | One-shot SFX (`loop: false`, gain `0.80`) | `QuizArena - Answer Selection.wav` | **ready** |
+| `sfx_correct` | `correct-answer.ogg`, `correct-answer.mp3` | `3.19s` | Server reveals player answered correctly | One-shot SFX (`loop: false`, gain `0.90`) | `QuizArena - Correct Answer.wav` | **ready** |
+| `sfx_wrong` | `incorrect-answer.ogg`, `incorrect-answer.mp3` | `—` | Server reveals player answered incorrectly | One-shot SFX (`loop: false`, gain `0.90`) | *Not supplied in `QuizArena-Audio-Masters/`* | **missing** |
+| `sfx_time_up` | `time-expired.ogg`, `time-expired.mp3` | `—` | Server reveals round deadline expired with no player answer | One-shot SFX (`loop: false`, gain `0.85`) | `QuizArena - Time Expired.wav` (groove loop only) | **unusable_master** |
+| `sfx_tier_promotion` | `tier-promotion.ogg`, `tier-promotion.mp3` | `4.137s` | Category tier increased after a completed ranked match | One-shot SFX (`loop: false`, gain `0.90`) | `QuizArena - Tier Promotion.wav` | **ready** |

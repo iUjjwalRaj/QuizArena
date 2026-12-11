@@ -17,6 +17,7 @@ export function renderTopicScreen(topicId) {
     showNav: true,
     headerTitle: initialTopic ? initialTopic.topic_name : "Topic",
   });
+  audioManager.setLoopingMusic("music_menu", "browse");
 
   const main = document.getElementById("main-view");
   const controller = new AbortController();
@@ -165,7 +166,6 @@ export function renderTopicScreen(topicId) {
     main.querySelector("#btn-play-random").addEventListener("click", async () => {
       if (busy) return;
       audioManager.unlock();
-      audioManager.playSfx("sfx_ui_tap");
       busy = true;
       errorMsg = "";
       conflictMatchId = null;
@@ -197,7 +197,6 @@ export function renderTopicScreen(topicId) {
     main.querySelector("#btn-practice-solo").addEventListener("click", async () => {
       if (busy) return;
       audioManager.unlock();
-      audioManager.playSfx("sfx_ui_tap");
       busy = true;
       errorMsg = "";
       conflictMatchId = null;

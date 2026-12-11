@@ -11,6 +11,7 @@ import { announceSR, escapeHtml, getState, setState } from "../store.js";
 
 export function renderProfileScreen() {
   updateChrome({ mode: "browse", activeNav: "profile", showNav: true, headerTitle: "Profile" });
+  audioManager.setLoopingMusic("music_menu", "browse");
 
   const main = document.getElementById("main-view");
   const state = getState();

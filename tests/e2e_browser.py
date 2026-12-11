@@ -126,10 +126,15 @@ def run_e2e() -> None:
             page_a.wait_for_selector("text=Pick a topic")
             assert_no_horizontal_overflow(page_a, "explore-desktop-initial")
 
-            # Verify AudioManager unlocked on user gesture and did not crash with missing assets
+            # Verify AudioManager unlocked on user gesture and decoded all 10 active audio assets cleanly
+            page_a.wait_for_function(
+                "() => window.__quizArenaAudio.getDiagnostics().assetCounts.loaded === 10",
+                timeout=15000,
+            )
             audio_diag = page_a.evaluate("() => window.__quizArenaAudio.getDiagnostics()")
             assert audio_diag["unlocked"] is True, f"Audio did not unlock: {audio_diag}"
-            assert audio_diag["assetCounts"]["missing"] == 12, f"Unexpected asset counts: {audio_diag}"
+            assert audio_diag["assetCounts"]["loaded"] == 10, f"Unexpected asset counts: {audio_diag}"
+            assert audio_diag["assetCounts"]["unavailable"] == 2, f"Unexpected unavailable counts: {audio_diag}"
 
             # 2. Player A opens Computer Science -> Friend Challenge -> Create room
             page_a.click('[data-topic-id="computer-science"]')

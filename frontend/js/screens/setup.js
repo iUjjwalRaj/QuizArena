@@ -9,6 +9,7 @@ import { announceSR, escapeHtml, getState, setState } from "../store.js";
 
 export function renderSetupScreen() {
   updateChrome({ mode: "browse", activeNav: "explore", showNav: false });
+  audioManager.clearLoopingMusic(220);
 
   const main = document.getElementById("main-view");
   const state = getState();
@@ -141,7 +142,6 @@ export function renderSetupScreen() {
 
     try {
       const data = await api.setupSession(trimmed, selectedAvatar);
-      audioManager.playSfx("sfx_ui_tap");
       setState({
         authenticated: true,
         player: data.player,

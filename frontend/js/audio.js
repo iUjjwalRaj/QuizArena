@@ -1,7 +1,8 @@
-/** Centralized Web Audio API manager: separate looping music state & one-shot deduplication. */
+/** Centralized Web Audio API manager: format fallback, lazy preload, smooth loops, zero leaks. */
 
 const STORAGE_KEY = "qa_audio_prefs_v1";
 const MANIFEST_URL = "/assets/audio/manifest.json";
+const UNAVAILABLE_STATUSES = new Set(["missing", "unusable_master"]);
 
 const DEFAULT_PREFS = {
   muted: false,
@@ -42,13 +43,25 @@ function savePrefs(prefs) {
   }
 }
 
+function detectOpusSupport() {
+  try {
+    const probe = document.createElement("audio");
+    if (!probe || typeof probe.canPlayType !== "function") return false;
+    return probe.canPlayType('audio/ogg; codecs="opus"') !== "";
+  } catch {
+    return false;
+  }
+}
+
 class AudioManager {
   constructor() {
     this.prefs = loadPrefs();
     this.manifest = null;
     this.cues = new Map();
     this.buffers = new Map();
-    this.assetStatus = new Map(); // cueId -> "missing" | "loading" | "loaded" | "failed"
+    this.assetStatus = new Map(); // cueId -> "missing" | "unusable_master" | "idle" | "loading" | "loaded" | "failed"
+    this.loadingPromises = new Map();
+    this.supportsOpus = detectOpusSupport();
 
     this.ctx = null;
     this.masterGain = null;
@@ -59,12 +72,15 @@ class AudioManager {
     this.autoplayRejected = false;
     this.initPromise = null;
 
-    // Looping music state is kept strictly separate from one-shot event deduplication.
+    // Looping music state is strictly separated from one-shot event deduplication.
     this.desiredLoop = null; // { cueId, contextKey } | null
     this.activeLoop = null; // { cueId, contextKey, source, gainNode } | null
     this.activeOneShotMusic = null; // { cueId, eventKey, source, gainNode } | null
+    this.pendingOneShotMusic = null; // { cueId, eventKey } | null
+    this.activeSfxNodes = new Set();
     this.playedOneShotEvents = new Set();
 
+    this.fetchedUrls = [];
     this.triggeredLog = [];
     this.listeners = new Set();
     this.hooksInstalled = false;
@@ -85,6 +101,11 @@ class AudioManager {
     return { ...this.prefs };
   }
 
+  _isCategoryEnabled(cue) {
+    if (this.prefs.muted) return false;
+    return cue.kind === "music" ? this.prefs.musicEnabled : this.prefs.sfxEnabled;
+  }
+
   updatePrefs(patch) {
     this.prefs = { ...this.prefs, ...patch };
     savePrefs(this.prefs);
@@ -92,9 +113,13 @@ class AudioManager {
     if (this.prefs.muted || !this.prefs.musicEnabled) {
       this._stopLoopNode(120);
       this._stopOneShotMusic(120);
+      this.pendingOneShotMusic = null;
     } else {
-      // Unmuting or re-enabling music resumes desired looping music immediately.
+      this._preloadEligibleCues();
       this._reconcileLoopingMusic();
+    }
+    if (!this.prefs.muted && this.prefs.sfxEnabled) {
+      this._preloadEligibleCues();
     }
     this._emit();
   }
@@ -124,15 +149,41 @@ class AudioManager {
   _syncGains() {
     if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
-    this.masterGain.gain.setValueAtTime(this.prefs.muted ? 0 : 1, now);
-    this.musicGain.gain.setValueAtTime(
+    this.masterGain.gain.setTargetAtTime(this.prefs.muted ? 0 : 1, now, 0.015);
+    this.musicGain.gain.setTargetAtTime(
       this.prefs.musicEnabled ? this.prefs.musicVolume : 0,
-      now
+      now,
+      0.02
     );
-    this.sfxGain.gain.setValueAtTime(
+    this.sfxGain.gain.setTargetAtTime(
       this.prefs.sfxEnabled ? this.prefs.sfxVolume : 0,
-      now
+      now,
+      0.02
     );
+  }
+
+  _candidateUrlsForCue(cue) {
+    const urls = [];
+    if (this.supportsOpus) {
+      if (cue.path) urls.push(cue.path);
+      if (cue.fallback_path && cue.fallback_path !== cue.path) urls.push(cue.fallback_path);
+    } else {
+      if (cue.fallback_path) urls.push(cue.fallback_path);
+      if (cue.path && cue.path !== cue.fallback_path) urls.push(cue.path);
+    }
+    return urls;
+  }
+
+  _preloadEligibleCues() {
+    if (!this.cues.size || this.prefs.muted) return;
+    for (const cue of this.cues.values()) {
+      if (UNAVAILABLE_STATUSES.has(cue.status)) continue;
+      if (!this._isCategoryEnabled(cue)) continue;
+      if (this.buffers.has(cue.id)) continue;
+      const st = this.assetStatus.get(cue.id);
+      if (st === "loading" || st === "failed") continue;
+      this._preloadCue(cue);
+    }
   }
 
   async init() {
@@ -147,13 +198,14 @@ class AudioManager {
         const list = Array.isArray(this.manifest?.cues) ? this.manifest.cues : [];
         for (const cue of list) {
           this.cues.set(cue.id, cue);
-          this.assetStatus.set(cue.id, cue.status === "missing" ? "missing" : "loading");
-        }
-        for (const cue of list) {
-          if (cue.status !== "missing") {
-            this._preloadCue(cue);
+          if (UNAVAILABLE_STATUSES.has(cue.status)) {
+            this.assetStatus.set(cue.id, cue.status);
+          } else {
+            this.assetStatus.set(cue.id, "idle");
           }
         }
+        // Only download audio assets when audio is unmuted (avoid unnecessary network traffic while muted).
+        this._preloadEligibleCues();
       } catch {
         // Manifest failure must never block gameplay.
       } finally {
@@ -182,6 +234,7 @@ class AudioManager {
       if (document.visibilityState === "hidden") {
         // Pause active looping music while hidden without clearing desiredLoop.
         this._stopLoopNode(120);
+        this._stopOneShotMusic(120);
       } else {
         this._reconcileLoopingMusic();
       }
@@ -195,6 +248,7 @@ class AudioManager {
     if (ctx.state === "running") {
       this.unlocked = true;
       this.autoplayRejected = false;
+      this._preloadEligibleCues();
       this._reconcileLoopingMusic();
       this._emit();
       return true;
@@ -204,15 +258,7 @@ class AudioManager {
       this.unlocked = ctx.state === "running";
       this.autoplayRejected = !this.unlocked;
       if (this.unlocked) {
-        for (const cue of this.cues.values()) {
-          if (
-            cue.status !== "missing" &&
-            !this.buffers.has(cue.id) &&
-            this.assetStatus.get(cue.id) !== "failed"
-          ) {
-            this._preloadCue(cue);
-          }
-        }
+        this._preloadEligibleCues();
         this._reconcileLoopingMusic();
       }
     } catch {
@@ -223,25 +269,51 @@ class AudioManager {
     return this.unlocked;
   }
 
-  async _preloadCue(cue) {
-    const ctx = this._ensureContext();
-    if (!ctx) return;
-    try {
-      const resp = await fetch(cue.path);
-      if (!resp.ok) {
-        this.assetStatus.set(cue.id, "failed");
-        this._emit();
-        return;
-      }
-      const arrBuf = await resp.arrayBuffer();
-      const decoded = await ctx.decodeAudioData(arrBuf);
-      this.buffers.set(cue.id, decoded);
-      this.assetStatus.set(cue.id, "loaded");
-      this._reconcileLoopingMusic();
-    } catch {
-      this.assetStatus.set(cue.id, "failed");
+  _preloadCue(cue) {
+    if (this.loadingPromises.has(cue.id)) {
+      return this.loadingPromises.get(cue.id);
     }
+    if (this.buffers.has(cue.id)) {
+      return Promise.resolve(this.buffers.get(cue.id));
+    }
+    const ctx = this._ensureContext();
+    if (!ctx) return Promise.resolve(null);
+
+    this.assetStatus.set(cue.id, "loading");
     this._emit();
+
+    const p = (async () => {
+      const candidates = this._candidateUrlsForCue(cue);
+      for (const url of candidates) {
+        try {
+          this.fetchedUrls.push(url);
+          const resp = await fetch(url);
+          if (!resp.ok) continue;
+          const arrBuf = await resp.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(arrBuf);
+          this.buffers.set(cue.id, decoded);
+          this.assetStatus.set(cue.id, "loaded");
+          this._reconcileLoopingMusic();
+          this._reconcilePendingOneShotMusic();
+          this._emit();
+          return decoded;
+        } catch {
+          // Try next candidate URL (e.g. MP3 fallback if Opus decode failed).
+        }
+      }
+      this.assetStatus.set(cue.id, "failed");
+      if (this.pendingOneShotMusic && this.pendingOneShotMusic.cueId === cue.id) {
+        this.pendingOneShotMusic = null;
+      }
+      this._emit();
+      return null;
+    })();
+
+    this.loadingPromises.set(cue.id, p);
+    p.finally(() => {
+      this.loadingPromises.delete(cue.id);
+    });
+    return p;
   }
 
   _recordTrigger(cueId, kind, eventKey, playedAudio) {
@@ -258,17 +330,28 @@ class AudioManager {
     }
   }
 
+  _disconnectEntry(entry) {
+    if (!entry) return;
+    try {
+      entry.source?.disconnect();
+    } catch {}
+    try {
+      entry.gainNode?.disconnect();
+    } catch {}
+  }
+
   _fadeAndStopNode(entry, fadeMs) {
     if (!entry || !entry.source || !entry.gainNode || !this.ctx) return;
     const now = this.ctx.currentTime;
     const fadeSec = Math.max(0.02, fadeMs / 1000);
     try {
       entry.gainNode.gain.cancelScheduledValues(now);
-      entry.gainNode.gain.setValueAtTime(entry.gainNode.gain.value, now);
+      entry.gainNode.gain.setValueAtTime(Math.max(0.0001, entry.gainNode.gain.value), now);
       entry.gainNode.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+      entry.source.onended = () => this._disconnectEntry(entry);
       entry.source.stop(now + fadeSec + 0.02);
     } catch {
-      // Ignore already-stopped nodes.
+      this._disconnectEntry(entry);
     }
   }
 
@@ -293,6 +376,13 @@ class AudioManager {
     }
 
     const { cueId, contextKey } = this.desiredLoop;
+    const cue = this.cues.get(cueId);
+    if (cue && !UNAVAILABLE_STATUSES.has(cue.status) && !this.buffers.has(cueId)) {
+      if (!this.prefs.muted && this.prefs.musicEnabled && this.assetStatus.get(cueId) !== "failed") {
+        this._preloadCue(cue);
+      }
+    }
+
     const canPlay =
       !this.prefs.muted &&
       this.prefs.musicEnabled &&
@@ -317,7 +407,6 @@ class AudioManager {
     this._stopOneShotMusic(150);
     this._stopLoopNode(180);
 
-    const cue = this.cues.get(cueId);
     const buf = this.buffers.get(cueId);
     if (!cue || !buf) return false;
 
@@ -333,17 +422,79 @@ class AudioManager {
 
     const gainNode = this.ctx.createGain();
     const now = this.ctx.currentTime;
-    const targetGain = cue.gain ?? 0.45;
+    const targetGain = cue.gain ?? 0.65;
     const fadeSec = Math.max(0.02, (cue.fade_in_ms || 180) / 1000);
     gainNode.gain.setValueAtTime(0.0001, now);
     gainNode.gain.linearRampToValueAtTime(targetGain, now + fadeSec);
 
     src.connect(gainNode);
     gainNode.connect(this.musicGain);
+
+    const entry = { cueId, contextKey, source: src, gainNode };
+    src.onended = () => {
+      if (this.activeLoop === entry) {
+        this.activeLoop = null;
+      }
+      this._disconnectEntry(entry);
+    };
     src.start(0);
 
-    this.activeLoop = { cueId, contextKey, source: src, gainNode };
+    this.activeLoop = entry;
     this._recordTrigger(cueId, "music_loop", contextKey, true);
+    this._emit();
+    return true;
+  }
+
+  _reconcilePendingOneShotMusic() {
+    if (!this.pendingOneShotMusic) return;
+    const { cueId, eventKey } = this.pendingOneShotMusic;
+    if (
+      document.visibilityState === "hidden" ||
+      this.prefs.muted ||
+      !this.prefs.musicEnabled ||
+      !this.ctx ||
+      this.ctx.state !== "running"
+    ) {
+      return;
+    }
+    if (!this.buffers.has(cueId)) return;
+    this.pendingOneShotMusic = null;
+    this._startOneShotMusicNode(cueId, eventKey);
+  }
+
+  _startOneShotMusicNode(cueId, eventKey) {
+    const cue = this.cues.get(cueId);
+    const buf = this.buffers.get(cueId);
+    if (!cue || !buf || !this.ctx || this.ctx.state !== "running") return false;
+
+    this._stopOneShotMusic(150);
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = false;
+
+    const gainNode = this.ctx.createGain();
+    const now = this.ctx.currentTime;
+    const targetGain = cue.gain ?? 0.72;
+    const fadeSec = Math.max(0.02, (cue.fade_in_ms || 100) / 1000);
+    gainNode.gain.setValueAtTime(0.0001, now);
+    gainNode.gain.linearRampToValueAtTime(targetGain, now + fadeSec);
+
+    src.connect(gainNode);
+    gainNode.connect(this.musicGain);
+
+    const entry = { cueId, eventKey, source: src, gainNode };
+    this.activeOneShotMusic = entry;
+    src.onended = () => {
+      if (this.activeOneShotMusic === entry) {
+        this.activeOneShotMusic = null;
+        this._emit();
+      }
+      this._disconnectEntry(entry);
+    };
+    src.start(0);
+
+    this._recordTrigger(cueId, "music_stinger", eventKey, true);
     this._emit();
     return true;
   }
@@ -359,6 +510,7 @@ class AudioManager {
       this.desiredLoop.contextKey === contextKey;
 
     this.desiredLoop = { cueId, contextKey };
+    this.pendingOneShotMusic = null;
     const started = this._reconcileLoopingMusic();
     if (!sameDesired && !started) {
       this._recordTrigger(cueId, "music_loop", contextKey, false);
@@ -393,6 +545,12 @@ class AudioManager {
     }
 
     const cue = this.cues.get(cueId);
+    if (cue && !UNAVAILABLE_STATUSES.has(cue.status) && !this.buffers.has(cueId)) {
+      if (this.assetStatus.get(cueId) !== "failed") {
+        this._preloadCue(cue);
+      }
+    }
+
     const buf = this.buffers.get(cueId);
     if (!cue || !buf || !this.ctx || this.ctx.state !== "running") {
       this._recordTrigger(cueId, "sfx", eventKey, false);
@@ -402,9 +560,16 @@ class AudioManager {
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const gainNode = this.ctx.createGain();
-    gainNode.gain.setValueAtTime(cue.gain ?? 0.75, this.ctx.currentTime);
+    gainNode.gain.setValueAtTime(cue.gain ?? 0.85, this.ctx.currentTime);
     src.connect(gainNode);
     gainNode.connect(this.sfxGain);
+
+    const entry = { source: src, gainNode };
+    this.activeSfxNodes.add(entry);
+    src.onended = () => {
+      this.activeSfxNodes.delete(entry);
+      this._disconnectEntry(entry);
+    };
     src.start(0);
     this._recordTrigger(cueId, "sfx", eventKey, true);
     return true;
@@ -427,46 +592,38 @@ class AudioManager {
       this.prefs.muted ||
       !this.prefs.musicEnabled
     ) {
+      this.pendingOneShotMusic = null;
       this._recordTrigger(cueId, "music_stinger", eventKey, false);
       return false;
     }
 
     const cue = this.cues.get(cueId);
-    const buf = this.buffers.get(cueId);
-    if (!cue || !buf || !this.ctx || this.ctx.state !== "running") {
+    if (!cue || UNAVAILABLE_STATUSES.has(cue.status)) {
+      this.pendingOneShotMusic = null;
       this._recordTrigger(cueId, "music_stinger", eventKey, false);
       return false;
     }
 
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = false;
-
-    const gainNode = this.ctx.createGain();
-    const now = this.ctx.currentTime;
-    const targetGain = cue.gain ?? 0.5;
-    const fadeSec = Math.max(0.02, (cue.fade_in_ms || 120) / 1000);
-    gainNode.gain.setValueAtTime(0.0001, now);
-    gainNode.gain.linearRampToValueAtTime(targetGain, now + fadeSec);
-
-    src.connect(gainNode);
-    gainNode.connect(this.musicGain);
-    src.start(0);
-
-    this.activeOneShotMusic = { cueId, eventKey, source: src, gainNode };
-    src.onended = () => {
-      if (this.activeOneShotMusic && this.activeOneShotMusic.source === src) {
-        this.activeOneShotMusic = null;
-        this._emit();
+    if (!this.buffers.has(cueId)) {
+      if (this.assetStatus.get(cueId) !== "failed") {
+        this.pendingOneShotMusic = { cueId, eventKey };
+        this._preloadCue(cue);
       }
-    };
+      this._recordTrigger(cueId, "music_stinger", eventKey, false);
+      return false;
+    }
 
-    this._recordTrigger(cueId, "music_stinger", eventKey, true);
-    this._emit();
-    return true;
+    if (!this.ctx || this.ctx.state !== "running") {
+      this.pendingOneShotMusic = null;
+      this._recordTrigger(cueId, "music_stinger", eventKey, false);
+      return false;
+    }
+
+    return this._startOneShotMusicNode(cueId, eventKey);
   }
 
   stopMusic(fadeMs = 250) {
+    this.pendingOneShotMusic = null;
     this.clearLoopingMusic(fadeMs);
     this._stopOneShotMusic(fadeMs);
   }
@@ -479,15 +636,27 @@ class AudioManager {
   }
 
   getDiagnostics() {
-    const counts = { loaded: 0, missing: 0, failed: 0, loading: 0 };
+    const counts = {
+      loaded: 0,
+      missing: 0,
+      unusable_master: 0,
+      unavailable: 0,
+      idle: 0,
+      failed: 0,
+      loading: 0,
+    };
     for (const st of this.assetStatus.values()) {
       counts[st] = (counts[st] || 0) + 1;
     }
+    counts.unavailable = counts.missing + counts.unusable_master;
+
     return {
       unlocked: this.unlocked,
       autoplayRejected: this.autoplayRejected,
+      supportsOpus: this.supportsOpus,
       prefs: this.getPrefs(),
       assetCounts: counts,
+      fetchedUrls: [...this.fetchedUrls],
       desiredLoop: this.desiredLoop ? { ...this.desiredLoop } : null,
       activeLoop: this.activeLoop
         ? { cueId: this.activeLoop.cueId, contextKey: this.activeLoop.contextKey }
@@ -498,6 +667,7 @@ class AudioManager {
             eventKey: this.activeOneShotMusic.eventKey,
           }
         : null,
+      activeSfxCount: this.activeSfxNodes.size,
       playedOneShotCount: this.playedOneShotEvents.size,
       triggeredCount: this.triggeredLog.length,
       triggeredLog: [...this.triggeredLog],

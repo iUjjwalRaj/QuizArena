@@ -1,6 +1,7 @@
 /** Category leaderboards screen in the classic coral-header / white-surface family. */
 
 import { api } from "../api.js";
+import { audioManager } from "../audio.js";
 import { renderAvatarBadge } from "../components/icons.js";
 import { updateChrome } from "../components/nav.js";
 import { navigate } from "../router.js";
@@ -8,6 +9,7 @@ import { escapeHtml, getState } from "../store.js";
 
 export function renderRankingsScreen(initialTopicId = null) {
   updateChrome({ mode: "browse", activeNav: "rankings", showNav: true, headerTitle: "Rankings" });
+  audioManager.setLoopingMusic("music_menu", "browse");
 
   const main = document.getElementById("main-view");
   const topics = getState().topics;

@@ -215,5 +215,33 @@ def test_draw_awards_20_xp_and_practice_awards_zero_xp(app, clock, make_player):
     assert prac_res["status"] == "finished"
     assert prac_res["me"]["result"] == "practice"
     assert prac_res["me"]["xp_earned"] == 0
+    assert prac_res["tier_promoted"] is False
     assert prac_res["topic_progress"]["xp"] == 0
     assert solo.get("/api/rankings/russia").get_json()["entries"] == []
+
+
+def test_tier_promoted_flag_only_true_when_crossing_tier_boundary(app, clock, make_player):
+    p1 = make_player("TierClimber", "crest")
+    p2 = make_player("TierSpar", "fox")
+
+    promo_flags: list[bool] = []
+    # 4 wins * 30 XP = 120 XP -> crosses Bronze (<100) to Silver (>=100) strictly on match #4.
+    for match_idx in range(4):
+        p1.post("/api/queue/join", {"topic_id": "geography"})
+        mid = p2.post("/api/queue/join", {"topic_id": "geography"}).get_json()["match_id"]
+        clock.advance(COUNTDOWN_MS)
+        for rn in range(1, QUESTIONS_PER_MATCH + 1):
+            st = p1.get(f"/api/matches/{mid}").get_json()
+            c_idx = _correct_option_for_state(app, st)
+            clock.advance(1000)
+            p1.post(f"/api/matches/{mid}/answer", {"round_number": rn, "selected_option": c_idx})
+            p2.post(f"/api/matches/{mid}/answer", {"round_number": rn, "selected_option": (c_idx + 1) % 4})
+            clock.advance(REVEAL_DURATION_MS)
+        res = p1.get(f"/api/matches/{mid}/results").get_json()
+        promo_flags.append(res["tier_promoted"])
+        if match_idx == 3:
+            assert res["previous_tier"]["id"] == "bronze"
+            assert res["topic_progress"]["tier"]["id"] == "silver"
+            assert res["topic_progress"]["xp"] == 120
+
+    assert promo_flags == [False, False, False, True]
