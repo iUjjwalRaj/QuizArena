@@ -109,8 +109,8 @@ python tests/verify_deployed.py
 - `backend/config.py` — Centralized game rules, timing constants, tier thresholds, topics, and avatar IDs.
 - `src/worker.py` & `backend/do_sqlite.py` — Cloudflare Python Worker (`Default`), SQLite-backed Durable Object (`QuizArenaState`), and `transactionSync` SQLite adapter.
 - `wrangler.jsonc`, `pyproject.toml`, `pylock.toml`, `uv.lock`, `scripts/sync_worker_backend.py` — `pywrangler` packaging, Workers Static Assets, and Custom Domain triggers.
-- `backend/schema.sql` & `backend/db.py` — SQLite schema (`players`, `sessions`, `queue_tickets`, `rooms`, `matches`, `match_participants`, `match_rounds`, `match_answers`, `category_stats`, `rematch_requests`, `schema_migrations`) with `foreign_keys=ON`, `BEGIN IMMEDIATE` locally, and `transactionSync` in Durable Object mode.
-- `backend/questions.py` & `backend/data/questions.json` — Server-side question bank validation and non-leaking projections.
+- `backend/schema.sql` & `backend/db.py` — SQLite schema (`players`, `sessions`, `queue_tickets`, `rooms`, `matches`, `match_participants`, `match_rounds`, `match_answers`, `category_stats`, `rematch_requests`, `player_question_history`, `schema_migrations`, `SCHEMA_VERSION = 2`) with `foreign_keys=ON`, `BEGIN IMMEDIATE` locally, and `transactionSync` in Durable Object mode.
+- `backend/questions.py` & `backend/data/*.json` — Server-side 2,400-question bank (6 category files × 400), strict structural/difficulty validation, bounded anti-repetition + subtopic/difficulty selection, and non-leaking projections; validated by `scripts/validate_question_bank.py` (see [docs/QUESTION_BANK_REPORT.md](docs/QUESTION_BANK_REPORT.md)).
 - `backend/game.py` — Authoritative match state machine (`countdown -> question_active -> reveal -> finished/canceled`), speed-bonus scoring, presence/grace sweeps, and idempotent XP finalization.
 - `backend/matchmaking.py` — Topic queue pairing, heartbeat expiry, friend rooms, and atomic mode switching.
 - `backend/rankings.py` — Category XP tier calculation and topic leaderboards.

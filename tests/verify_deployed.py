@@ -59,7 +59,7 @@ def run_verification() -> dict:
         health = json.loads(body)
         assert health["status"] == "ok"
         assert health["storage"] == "durable_object_sqlite"
-        assert health["question_count"] == 120
+        assert health["question_count"] == 2400
         assert health["topic_count"] == 6
 
         st404, hdrs404, body404 = _http_get(f"{base}/api/does-not-exist")
@@ -70,8 +70,9 @@ def run_verification() -> dict:
         st_spa, _, body_spa = _http_get(f"{base}/topic/computer-science")
         assert st_spa == 200 and "QuizArena" in body_spa
 
-        _, _, leak_chk = _http_get(f"{base}/backend/data/questions.json")
-        assert '"correct_index"' not in leak_chk, f"[{tag}] private questions.json exposed!"
+        for priv_path in ("/backend/data/questions.json", "/backend/data/computer-science.json"):
+            _, _, leak_chk = _http_get(f"{base}{priv_path}")
+            assert '"correct_index"' not in leak_chk, f"[{tag}] private {priv_path} exposed!"
 
         st_man, _, body_man = _http_get(f"{base}/assets/audio/manifest.json")
         assert st_man == 200
@@ -238,6 +239,7 @@ def run_verification() -> dict:
         print(f"[3/9] Cross-domain friend room ({room_code}) started shared match {match_id_a}.")
 
         # 4. Complete all 7 rounds + duplicate answer idempotency + same prompt/scores
+        match1_prompts: list[str] = []
         for rnd in range(1, 8):
             page_a.wait_for_function(
                 f"() => document.querySelector('#duel-topic-tag')?.textContent?.includes('Round {rnd}/7')",
@@ -250,6 +252,7 @@ def run_verification() -> dict:
             prompt_a = page_a.text_content(".duel-question-prompt").strip()
             prompt_b = page_b.text_content(".duel-question-prompt").strip()
             assert prompt_a == prompt_b, f"Round {rnd} prompt mismatch: {prompt_a!r} vs {prompt_b!r}"
+            match1_prompts.append(prompt_a)
 
             if rnd == 1:
                 _assert_no_overflow(page_b, "duel-phone")
@@ -322,6 +325,14 @@ def run_verification() -> dict:
         page_b.wait_for_selector(".duel-question-prompt", timeout=15000)
         rematch_id = page_a.url.rstrip("/").split("/")[-1]
         assert rematch_id != match_id_a and rematch_id == page_b.url.rstrip("/").split("/")[-1]
+        page_a.wait_for_function(
+            "() => document.querySelector('#duel-topic-tag')?.textContent?.includes('Round 1/7')",
+            timeout=15000,
+        )
+        rematch_r1_prompt = page_a.text_content(".duel-question-prompt").strip()
+        assert rematch_r1_prompt not in match1_prompts, (
+            f"Rematch repeated a Match 1 prompt immediately: {rematch_r1_prompt!r}"
+        )
 
         # Reload Player A mid-match -> must recover exact rematch
         page_a.reload(wait_until="networkidle")

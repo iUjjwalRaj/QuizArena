@@ -73,7 +73,7 @@ def run_e2e() -> None:
     try:
         health = wait_for_health(server)
         assert health["status"] == "ok"
-        assert health["question_count"] == 120
+        assert health["question_count"] == 2400
         print("Health check OK:", health)
 
         with sync_playwright() as p:

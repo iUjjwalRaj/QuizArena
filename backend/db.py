@@ -11,7 +11,7 @@ from typing import Any, Callable, Iterator, TypeVar
 from flask import current_app, g
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 T = TypeVar("T")
 

@@ -16,6 +16,7 @@ from backend.config import (
     MAX_SPEED_BONUS,
     PRACTICE_IDLE_TTL_MS,
     QUESTION_DURATION_MS,
+    QUESTION_HISTORY_WINDOW,
     QUESTIONS_PER_MATCH,
     REVEAL_DURATION_MS,
     TOPICS_BY_ID,
@@ -42,6 +43,76 @@ def compute_points(is_correct: bool, remaining_ms: int) -> int:
     return BASE_CORRECT_POINTS + bonus
 
 
+def _load_player_question_histories(
+    conn: sqlite3.Connection,
+    player_ids: list[str],
+    topic_id: str,
+    limit: int = QUESTION_HISTORY_WINDOW,
+) -> list[dict[str, dict[str, int]]]:
+    """Load bounded recent question history maps for match participants in one topic."""
+    histories: list[dict[str, dict[str, int]]] = []
+    for player_id in player_ids:
+        rows = conn.execute(
+            """
+            SELECT question_id, times_seen, last_seen_ms
+            FROM player_question_history
+            WHERE player_id = ? AND topic_id = ?
+            ORDER BY last_seen_ms DESC
+            LIMIT ?
+            """,
+            (player_id, topic_id, int(limit)),
+        ).fetchall()
+        histories.append(
+            {
+                row["question_id"]: {
+                    "times_seen": int(row["times_seen"]),
+                    "last_seen_ms": int(row["last_seen_ms"]),
+                }
+                for row in rows
+            }
+        )
+    return histories
+
+
+def _record_player_question_history(
+    conn: sqlite3.Connection,
+    player_ids: list[str],
+    topic_id: str,
+    question_ids: list[str],
+    now_ms: int,
+    max_rows: int = QUESTION_HISTORY_WINDOW,
+) -> None:
+    """Upsert match question encounters and keep each player/topic window bounded."""
+    for player_id in player_ids:
+        for question_id in question_ids:
+            conn.execute(
+                """
+                INSERT INTO player_question_history (
+                    player_id, topic_id, question_id, times_seen, last_seen_ms
+                )
+                VALUES (?, ?, ?, 1, ?)
+                ON CONFLICT(player_id, topic_id, question_id)
+                DO UPDATE SET
+                    times_seen = times_seen + 1,
+                    last_seen_ms = excluded.last_seen_ms
+                """,
+                (player_id, topic_id, question_id, now_ms),
+            )
+        conn.execute(
+            """
+            DELETE FROM player_question_history
+            WHERE player_id = ? AND topic_id = ?
+              AND question_id NOT IN (
+                  SELECT question_id FROM player_question_history
+                  WHERE player_id = ? AND topic_id = ?
+                  ORDER BY last_seen_ms DESC, question_id ASC
+                  LIMIT ?
+              )
+            """,
+            (player_id, topic_id, player_id, topic_id, int(max_rows)),
+        )
+
+
 def create_match(
     conn: sqlite3.Connection,
     topic_id: str,
@@ -63,7 +134,13 @@ def create_match(
 
     match_id = str(uuid.uuid4())
     countdown_deadline = now_ms + COUNTDOWN_MS
-    sampled_rounds = question_bank.sample_match_rounds(topic_id, QUESTIONS_PER_MATCH)
+    player_ids = [p["id"] for p in players]
+    histories = _load_player_question_histories(conn, player_ids, topic_id)
+    sampled_rounds = question_bank.sample_match_rounds(
+        topic_id,
+        QUESTIONS_PER_MATCH,
+        player_histories=histories,
+    )
 
     conn.execute(
         """
@@ -112,6 +189,14 @@ def create_match(
                 json.dumps(round_spec["options_order"]),
             ),
         )
+
+    _record_player_question_history(
+        conn,
+        player_ids,
+        topic_id,
+        [round_spec["question_id"] for round_spec in sampled_rounds],
+        now_ms,
+    )
 
     return match_id
 

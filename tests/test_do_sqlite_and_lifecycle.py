@@ -275,3 +275,58 @@ def test_do_overdue_match_expires_normally_after_reconstruction_and_api_errors()
     assert res["status"] == "canceled"
     assert res["end_reason"] == "both_absent"
     assert res["me"]["xp_earned"] == 0
+
+
+def test_do_additive_migration_v1_to_v2_preserves_existing_data():
+    raw_db = _new_raw_sqlite()
+    storage = FakeDoStorage(raw_db)
+    clock = FakeClock()
+
+    # Initialize legacy v1 schema WITHOUT player_question_history
+    full_schema = SCHEMA_PATH.read_text(encoding="utf-8")
+    v1_schema = full_schema.split("CREATE TABLE IF NOT EXISTS player_question_history")[0] + (
+        "\nCREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at_ms INTEGER NOT NULL);"
+    )
+    conn = DurableObjectSQLiteConnection(storage)
+    conn.ensure_schema(v1_schema, clock())
+    conn.execute("UPDATE schema_migrations SET version = 1 WHERE version = ?", (SCHEMA_VERSION,))
+    assert conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='player_question_history'"
+    ).fetchone() is None
+
+    # Seed existing v1 player, category_stats, and active match referencing cs-01..cs-07
+    conn.execute(
+        "INSERT INTO players (id, nickname, avatar_id, created_at_ms, updated_at_ms) VALUES ('p-v1', 'LegacyUser', 'crest', 100, 100)"
+    )
+    conn.execute(
+        "INSERT INTO category_stats (player_id, topic_id, xp, wins, losses, draws, completed_matches, first_completed_at_ms, updated_at_ms) VALUES ('p-v1', 'computer-science', 140, 4, 2, 0, 6, 100, 100)"
+    )
+    conn.execute(
+        "INSERT INTO matches (id, topic_id, mode, room_code, status, end_reason, winner_player_id, current_round, phase_started_at_ms, phase_deadline_ms, state_version, xp_awarded, created_at_ms, finished_at_ms) "
+        "VALUES ('m-v1', 'computer-science', 'practice', NULL, 'question_active', NULL, NULL, 1, 100, 15100, 1, 0, 100, NULL)"
+    )
+    conn.execute(
+        "INSERT INTO match_participants (match_id, player_id, slot, nickname_snapshot, avatar_snapshot, score, connected, left_at_ms, last_seen_ms, xp_earned, result) "
+        "VALUES ('m-v1', 'p-v1', 1, 'LegacyUser', 'crest', 0, 1, NULL, 100, 0, NULL)"
+    )
+    conn.execute(
+        "INSERT INTO match_rounds (match_id, round_number, question_id, options_order_json) VALUES ('m-v1', 1, 'cs-01', '[0,1,2,3]')"
+    )
+
+    # Upgrade to v2 schema over the same storage -> zero data loss, additive table created!
+    app_v2 = _make_do_app(storage, clock)
+    assert conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='player_question_history'"
+    ).fetchone() is not None
+    assert conn.execute("SELECT xp FROM category_stats WHERE player_id='p-v1'").fetchone()["xp"] == 140
+    assert conn.execute("SELECT question_id FROM match_rounds WHERE match_id='m-v1'").fetchone()["question_id"] == "cs-01"
+
+    # Subsequent new matches record into player_question_history cleanly
+    c_new = ApiClient(app_v2.test_client())
+    new_pid = c_new.post("/api/session/setup", {"nickname": "PostV2", "avatar_id": "owl"}).get_json()["player"]["id"]
+    assert c_new.post("/api/practice", {"topic_id": "japan"}).status_code == 201
+    hist_cnt = conn.execute(
+        "SELECT COUNT(*) FROM player_question_history WHERE player_id = ? AND topic_id = 'japan'",
+        (new_pid,),
+    ).fetchone()[0]
+    assert hist_cnt == QUESTIONS_PER_MATCH

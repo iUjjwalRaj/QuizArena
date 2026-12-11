@@ -138,6 +138,18 @@ CREATE TABLE IF NOT EXISTS rematch_requests (
 
 CREATE INDEX IF NOT EXISTS idx_rematch_new_match ON rematch_requests(new_match_id);
 
+CREATE TABLE IF NOT EXISTS player_question_history (
+    player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    topic_id TEXT NOT NULL,
+    question_id TEXT NOT NULL,
+    times_seen INTEGER NOT NULL DEFAULT 1,
+    last_seen_ms INTEGER NOT NULL,
+    PRIMARY KEY (player_id, topic_id, question_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_pqh_player_topic_recent
+    ON player_question_history(player_id, topic_id, last_seen_ms DESC);
+
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY,
     applied_at_ms INTEGER NOT NULL

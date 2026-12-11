@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 QUESTIONS_PER_MATCH = 7
+QUESTION_HISTORY_WINDOW = 450
 
 # Timing (milliseconds)
 COUNTDOWN_MS = 3000
